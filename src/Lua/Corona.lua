@@ -163,22 +163,21 @@ addHook("MapLoad", function()
     end
 end)
 
---Hacky way to load coronas on server mid-join
-local function LoadCoronaMidJoin()
-    if gamestate != GS_LEVEL then return end
-    if not (consoleplayer and consoleplayer.valid) then return end
+-- Hacky way to load coronas on server mid-join
+-- We have to do it on a PlayerThink since SRB2 is dumb and consoleplayer is not the same as player on resync
+local function LoadCoronaMidJoin(p)
     if not netgame then return end
-    if consoleplayer.NET_coronasloaded then return end
+    if not P_IsLocalPlayer(p) then return end -- is the player the local player
+    if not corona_toggle then return end
+    if gamestate != GS_LEVEL then return end
+    if p.NET_coronasloaded then return end
 
-    if corona_toggle then --don't bother to do this if coronas is off
-
-        for mo in mobjs.iterate() do
-            if not LightObjects[mo.type] then continue end
-            InitCorona(mo) --Finally Initialize corona
-        end
-
-        consoleplayer.NET_coronasloaded = true
+    for mo in mobjs.iterate() do
+        if not LightObjects[mo.type] then continue end
+        InitCorona(mo) --Finally Initialize corona
     end
+
+    p.NET_coronasloaded = true
 end
 
 --Corona Logic
@@ -300,7 +299,5 @@ end
 --Hook all
 addHook("MobjThinker", Corona, MT_GKS_CORONA)
 addHook("MobjThinker", CoronaSplat, MT_GKS_CORONA_SPLAT)
-addHook("ThinkFrame", function()
-    LoadCoronaMidJoin()
-    PostThink() -- This was used to be in a PostThinkFrame hook but I think it was causing desynchs due to it.
-end)
+addHook("PlayerThink", LoadCoronaMidJoin)
+addHook("ThinkFrame", PostThink)
