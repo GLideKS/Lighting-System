@@ -300,5 +300,7 @@ end
 --Hook all
 addHook("MobjThinker", Corona, MT_GKS_CORONA)
 addHook("MobjThinker", CoronaSplat, MT_GKS_CORONA_SPLAT)
-addHook("ThinkFrame", LoadCoronaMidJoin)
-addHook("PostThinkFrame", PostThink)
+addHook("ThinkFrame", function()
+    LoadCoronaMidJoin()
+    PostThink() -- This was used to be in a PostThinkFrame hook but I think it was causing desynchs due to it.
+end)
