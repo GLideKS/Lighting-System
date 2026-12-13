@@ -46,24 +46,18 @@ end
 --Initializes a corona/light for `mo` if it's defined on the `LightObjects` table.
 ---@param mo mobj_t
 local function InitCorona(mo)
-    if not corona_toggle then --Coronas are off, don't run
-        return
-    end
+    if not corona_toggle then return end -- Coronas are off, don't run
 
     local cmobj = LightObjects[mo.type]
 
-    if not (mo and mo.valid) --for some reason an object sometimes don't exist at spawn??? what is this game
-    or mo.coronaspawned then --Already spawned, don't run this again
-        return
-    end
+    if not (mo and mo.valid) then return end -- For some reason an object sometimes don't exist at spawn??? what is this game
+    if mo.coronaspawned then return end -- Already spawned, don't run this again
 
-    if (cmobj.hide_on_lite and lite_mode) --do not spawn on lite mode
-    or (LoadedObjects[mo.type] and LoadedObjects[mo.type].specifichide) then --if it's set to be hidden for this specific object, don't continue.
-        return
-    end
+    if (cmobj.hide_on_lite and lite_mode) then return end -- Do not spawn on lite mode
+    if LoadedObjects[mo.type].specifichide then return end -- If it's set to be hidden for this specific object, don't continue.
 
-    --Prepare corona
-    local corona = P_SpawnMobjFromMobj(mo, 0, 0, 0, MT_GKS_CORONA) --Spawn!
+    -- Prepare corona
+    local corona = P_SpawnMobjFromMobj(mo, 0, 0, 0, MT_GKS_CORONA) -- Spawn!
     corona.target = mo
     corona.cmobj = cmobj
     local corona_cmobj = corona.cmobj
@@ -72,16 +66,16 @@ local function InitCorona(mo)
         insert(postthink_coronas, corona)
     end
 
-    mo.coronaspawned = true --tell the assigned object that it's corona spawned. to be used when you get a resynch
-    P_SetOrigin(corona, mo.x, mo.y, mo.z) --Fixes interpolation issues
+    mo.coronaspawned = true -- Tell the assigned object that it's corona spawned. to be used when you get a resynch
+    P_SetOrigin(corona, mo.x, mo.y, mo.z) -- Fixes interpolation issues
 
-    --Set corona scale
+    -- Set corona scale
     local corona_scale = Corona_Scale(corona) -- Localize like this so we don't have to call the function twice, which is a bit more optimized ig.
     corona.spritexscale = corona_scale
     corona.spriteyscale = corona_scale
     corona.scale = mo.scale
 
-    --Set corona's visual properties
+    -- Set corona's visual properties
     local corona_color = Corona_Color(corona)
     local corona_alpha = Corona_Alpha(corona)
     local corona_zoffset = Corona_UpdateZOffset(corona, mo)
@@ -94,19 +88,19 @@ local function InitCorona(mo)
         corona.spritexoffset = mo.spritexoffset -- Only spritexoffset since Corona_UpdateZOffset already does the calculations for it
     end
 
-    if corona_cmobj.fullbright then --Make the object fullbright if defined
+    if corona_cmobj.fullbright then -- Make the object fullbright if defined
         mo.renderflags = $|RF_FULLBRIGHT
     end
 
-    if corona_cmobj.flicker then --Make the object flicker if flicker is true
+    if corona_cmobj.flicker then -- Make the object flicker if flicker is true
         corona.state = S_GKS_CORONA_FLICKER
     end
 
-    --Mostly for flipped gravity
+    -- Mostly for flipped gravity
     corona.eflags = mo.eflags
     corona.height = mo.height
 
-    --Will it draw on the specific state?
+    -- Will it draw on the specific state?
     if corona_cmobj.states then
         if Corona_State(corona) then
             corona.flags2 = $ & ~MF2_DONTDRAW
@@ -115,7 +109,7 @@ local function InitCorona(mo)
         end
     end
 
-    --Will the corona spawn a floorlight as well?
+    -- Will the corona spawn a floorlight as well?
     if not floorsprites then return end
     if corona_cmobj.floorlight then
         if corona_cmobj.states --Don't even spawn the floorlight if state/sprite doesn't match
@@ -125,7 +119,7 @@ local function InitCorona(mo)
         end
 
         local floorlight = P_SpawnMobj(corona.x, corona.y, corona.floorz, MT_GKS_CORONA_SPLAT)
-        floorlight.floor = true --mark it as a floor light
+        floorlight.floor = true -- Mark it as a floor light
         floorlight.scale = corona.scale
         floorlight.target = corona
         floorlight.alpha = corona.alpha
@@ -150,7 +144,7 @@ addHook("AddonLoaded", function()
         addHook("MobjSpawn", function(mo)
             InitCorona(mo) --initialize corona
         end, i)
-        LoadedObjects[i] = {}
+        LoadedObjects[i] = {specifichide = false}
 
         print("Corona added for object "..i)
     end
@@ -163,6 +157,7 @@ addHook("MapLoad", function()
     for mo in mobjs.iterate() do
         local cmobj = LightObjects[mo.type]
         if not cmobj then continue end
+        if not mo.coronaspawned then continue end
         if LoadedObjects[mo.type].specifichide then LoadedObjects[mo.type].specifichide = false end
         InitCorona(mo)
     end
@@ -172,22 +167,16 @@ end)
 local function LoadCoronaMidJoin()
     if gamestate != GS_LEVEL then return end
     if not (consoleplayer and consoleplayer.valid) then return end
-    if not (multiplayer and netgame) then return end --Only do this for multiplayer servers
+    if not netgame then return end
     if consoleplayer.NET_coronasloaded then return end
 
     if corona_toggle then --don't bother to do this if coronas is off
+
         for mo in mobjs.iterate() do
-            if mo.coronaspawned then continue end --obviously don't spawn the corona if it's spawned already
-
-            if (LoadedObjects[mo.type] and LoadedObjects[mo.type].specifichide) then
-                continue
-            end
-
-            local cmobj = LightObjects[mo.type]
-            if cmobj and not (cmobj.hide_on_lite and lite_mode) then --is lite mode on? don't spawn the hidden corona on lite mode
-                InitCorona(mo) --Finally Initialize corona
-            end
+            if not LightObjects[mo.type] then continue end
+            InitCorona(mo) --Finally Initialize corona
         end
+
         consoleplayer.NET_coronasloaded = true
     end
 end
@@ -197,17 +186,21 @@ end
 ---@param mo mobj_t
 local function Corona(mo)
     if not (mo and mo.valid) then return end --This game is dumb
-
-    local corona_cmobj = mo.cmobj
     local t = mo.target
 
+    if not (t and t.valid) then
+        P_RemoveMobj(mo)
+        return
+    end
+
+    local corona_cmobj = mo.cmobj
     local loaded = t and LoadedObjects[t.type]
     if not corona_toggle then RemoveCorona(mo) return end -- Coronas are off
     if (corona_cmobj.hide_on_lite and lite_mode) then RemoveCorona(mo) return end -- Defined to be hidden on lite mode
-    if not (t and (t.health or corona_cmobj.stayondeath)) then RemoveCorona(mo) return end
-    if (loaded and loaded.specifichide) then RemoveCorona(mo) return end -- The object assigned is removed
+    if not (t.health or corona_cmobj.stayondeath) then RemoveCorona(mo) return end
+    if loaded.specifichide then RemoveCorona(mo) return end -- The object assigned is removed
 
-    if not IsCloserToCam(mo) then return end
+    if not IsCloserToCam(mo) then return end -- Don't update if it's too far from the camera
     if P_AproxDistance(mo.x - camera.x, mo.y - camera.y) > maxdrawdist and not (leveltime % far_updaterate == 0) then return end
 
     if corona_cmobj.thinker then
@@ -238,11 +231,12 @@ local function Corona(mo)
     if corona_cmobj.follow_spriteoffsets then
         mo.spritexoffset = t.spritexoffset
     end
-    mo.eflags = t.eflags --Adapt to flipped gravity
 
     if not corona_cmobj.postthinkmove then
         P_MoveOrigin(mo, t.x, t.y, t.z)
     end
+
+    mo.eflags = t.eflags --Adapt to flipped gravity
 
     --Will it draw on the specific state?
     if not corona_cmobj.states then return end
