@@ -72,7 +72,6 @@ local function InitCorona(mo)
     local corona_scale = Corona_Scale(corona) -- Localize like this so we don't have to call the function twice, which is a bit more optimized ig.
     corona.spritexscale = corona_scale
     corona.spriteyscale = corona_scale
-    corona.scale = mo.scale
 
     -- Set corona's visual properties
     local corona_color = Corona_Color(corona)

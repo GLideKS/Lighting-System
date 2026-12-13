@@ -56,7 +56,8 @@ local function Corona_Scale(mo)
         scale = s.scale or FU
     end
 
-    return FixedMul(size.value, scale)
+    local spritescale = FixedDiv(t.spritexscale, t.spriteyscale)
+    return FixedMul(size.value, FixedMul(scale, spritescale))
 end
 
 --If the corona has states defined, returns true if the object's state matches with the defined states.
@@ -106,9 +107,11 @@ end
 local function Corona_UpdateZOffset(corona, target)
     local cmobj = corona.cmobj
     local corona_zoffset = cmobj.zoffset or 0
-    local height_offset = ((cmobj.centered_offset and target.height/2) or target.height) + (cmobj.follow_spriteoffsets and target.spriteyoffset or 0)
+    local scale = FixedMul(target.scale, FixedDiv(target.spritexscale, target.spriteyscale))
+    local height = FixedMul(scale, target.info.height)
+    local height_offset = ((cmobj.centered_offset and height/2) or height) + (cmobj.follow_spriteoffsets and target.spriteyoffset or 0)
 
-    return FixedDiv(corona_zoffset * FU + FixedDiv(height_offset, target.scale), (corona.spriteyscale or 1))
+    return FixedDiv(corona_zoffset * FU + FixedDiv(height_offset, scale), (corona.spriteyscale or 1))
 end
 
 --Scales floorlight (Corona Splat) according to the corona z distance
