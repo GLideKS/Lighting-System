@@ -191,6 +191,7 @@ local function Corona(mo)
         return
     end
 
+    local cmobj = LightObjects[t.type]
     local corona_cmobj = mo.cmobj
     local loaded = t and LoadedObjects[t.type]
     if not corona_toggle then RemoveCorona(mo) return end -- Coronas are off
@@ -201,8 +202,8 @@ local function Corona(mo)
     if not IsCloserToCam(mo) then return end -- Don't update if it's too far from the camera
     if P_AproxDistance(mo.x - camera.x, mo.y - camera.y) > maxdrawdist and not (leveltime % far_updaterate == 0) then return end
 
-    if corona_cmobj.thinker then
-        corona_cmobj.thinker(mo, t)
+    if cmobj.thinker then
+        cmobj.thinker(mo, t)
     end
 
     if corona_cmobj.nothink then --Is the corona defined to have a reduced thinker?
