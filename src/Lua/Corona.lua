@@ -124,13 +124,19 @@ local function InitCorona(mo)
         local floorlight = P_SpawnMobj(corona.x, corona.y, corona.floorz, MT_GKS_CORONA_SPLAT)
         floorlight.floor = true -- Mark it as a floor light
         floorlight.scale = corona.scale
-        floorlight.target = corona
+        floorlight.coronaorigin = corona
+        floorlight.target = mo
         floorlight.alpha = corona.alpha
 		floorlight.radius = corona.radius
         floorlight.renderflags = $|corona_rf|splat_rf
         floorlight.spritexscale = corona.spritexscale
         floorlight.spriteyscale = corona.spriteyscale
         floorlight.translation = corona.translation
+
+        if corona_cmobj.postthinkmove then
+            insert(postthink_coronas, floorlight)
+        end
+
         CoronaSplatScale(floorlight)
         P_SetOrigin(floorlight, corona.x, corona.y, corona.floorz) --Fixes interpolation issues
     end
@@ -254,8 +260,14 @@ end
 --Corona floorsprite
 local function CoronaSplat(mo)
     local t = mo.target
+    local origin = mo.coronaorigin
 
-    if not (t and floorsprites) then
+    if not (origin and origin.valid) then -- As long as the corona exists
+        RemoveCorona(mo)
+        return
+    end
+
+    if not floorsprites then -- Is floorsprites enabled
         RemoveCorona(mo)
         return
     end
@@ -266,15 +278,15 @@ local function CoronaSplat(mo)
     P_MoveOrigin(mo, t.x, t.y, (P_MobjFlip(t) == -1) and t.ceilingz or t.floorz)
     CoronaSplatScale(mo)
 
-    if t.cmobj.nothink then return end
+    if origin.cmobj.nothink then return end
 
     --Copy everything from the main corona
-	mo.translation = t.translation
-    mo.alpha = t.alpha
-    mo.flags2 = t.flags2
-    mo.eflags = t.eflags
-    mo.state = t.state
-    mo.scale = t.scale
+	mo.translation = origin.translation
+    mo.alpha = origin.alpha
+    mo.flags2 = origin.flags2
+    mo.eflags = origin.eflags
+    mo.state = origin.state
+    mo.scale = origin.scale
 end
 
 local function PostThink()
