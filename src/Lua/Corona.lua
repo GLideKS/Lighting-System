@@ -34,6 +34,10 @@ local drawdist = CV_FindVar("drawdist")
 local maxdrawdist = 8192 * FU
 local far_updaterate = TICRATE/2
 
+-- v2.2.16 pretty much. If not? then probably for v2.2.17 ig
+local photosensitive = CV_FindVar("photosensitive")
+local photosensitive_flag = RF_PHOTOSENSITIVE or 0
+
 local function IsCloserToCam(mo)
     if not camera then return end
     if not drawdist.value then return true end
@@ -91,8 +95,12 @@ local function InitCorona(mo)
         mo.renderflags = $|RF_FULLBRIGHT
     end
 
-    if corona_cmobj.flicker then -- Make the object flicker if flicker is true
+    if corona_cmobj.flicker and not (photosensitive and photosensitive.value) then -- Make the object flicker if flicker is true
         corona.state = S_GKS_CORONA_FLICKER
+    end
+
+    if corona_cmobj.photosensitive then
+        corona.renderflags = $|photosensitive_flag
     end
 
     -- Mostly for flipped gravity
@@ -237,6 +245,12 @@ local function Corona(mo)
 
     if not corona_cmobj.postthinkmove then
         P_MoveOrigin(mo, t.x, t.y, t.z)
+    end
+
+    -- Bring back corona flicker if photosensitive is off
+    if (photosensitive and photosensitive.value)
+    and (mo.state == S_GKS_CORONA and corona_cmobj.flicker) then
+        mo.state = S_GKS_CORONA_FLICKER
     end
 
     mo.eflags = t.eflags --Adapt to flipped gravity

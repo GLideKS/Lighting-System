@@ -12,7 +12,15 @@ local S_GKS_CORONA = S_GKS_CORONA
 local S_GKS_CORONA_FLICKER = S_GKS_CORONA_FLICKER
 local FU = FU
 
+-- v2.2.16 pretty much. If not? then probably for v2.2.17 ig.
+local photosensitive = CV_FindVar("photosensitive")
+
 function A_CoronaFlicker(mo)
+	if (photosensitive and photosensitive.value) then -- Switch to common corona state if photosensitive
+		mo.state = S_GKS_CORONA
+		return
+	end
+
 	if not mo.flicker_change then
 		mo.sprite = SPR_NULL
 		mo.flicker_change = true

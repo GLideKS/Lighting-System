@@ -145,7 +145,8 @@ LightObjects[MT_GOLDBUZZ] = {
         [S_RBUZZFLY2] = true,
         [S_RBUZZLOOK2] = true
     },
-    zoffset = -15
+    zoffset = -15,
+    photosensitive = true
 }
 LightObjects[MT_REDBUZZ] = LightObjects[MT_GOLDBUZZ]
 
@@ -159,7 +160,8 @@ LightObjects[MT_CRAWLACOMMANDER] = {
         [S_CCOMMAND3] = {color = SKINCOLOR_YELLOW},
         [S_CCOMMAND4] = {color = SKINCOLOR_YELLOW, alpha = FU/2}
     },
-    zoffset = -10
+    zoffset = -10,
+    photosensitive = true
 }
 
 ------------Interactive objects
@@ -192,7 +194,8 @@ LightObjects[MT_SPARK] = {
     alpha = FU/2,
     stayondeath = true,
     zoffset = -15,
-    fullbright = true
+    fullbright = true,
+    photosensitive = true
 }
 
 LightObjects[MT_IVSP] = {
@@ -337,7 +340,8 @@ LightObjects[MT_ENERGYBALL] = {
     },
     zoffset = -53,
     stayondeath = true,
-    floorlight = true
+    floorlight = true,
+    photosensitive = true
 }
 
 LightObjects[MT_CACOFIRE] = {
@@ -429,37 +433,43 @@ LightObjects[MT_LHRT] = {
 LightObjects[MT_REDRING] = {
     scale = FU/6,
     zoffset = LightObjects[MT_RING].zoffset,
-    stayondeath = false
+    stayondeath = false,
+    photosensitive = true
 }
 
 LightObjects[MT_THROWNEXPLOSION] = {
     color = SKINCOLOR_SILVER,
     scale = LightObjects[MT_REDRING].scale,
     zoffset = LightObjects[MT_REDRING].zoffset,
+    photosensitive = LightObjects[MT_REDRING].photosensitive
 }
 
 LightObjects[MT_THROWNAUTOMATIC] = {
     color = LightObjects[MT_AUTOMATICRING].color,
     scale = LightObjects[MT_REDRING].scale,
     zoffset = LightObjects[MT_REDRING].zoffset,
+    photosensitive = LightObjects[MT_REDRING].photosensitive
 }
 
 LightObjects[MT_THROWNBOUNCE] = {
     color = SKINCOLOR_ORANGE,
     scale = LightObjects[MT_REDRING].scale,
     zoffset = LightObjects[MT_REDRING].zoffset,
+    photosensitive = LightObjects[MT_REDRING].photosensitive
 }
 
 LightObjects[MT_THROWNINFINITY] = {
     color = LightObjects[MT_INFINITYRING].color,
     scale = LightObjects[MT_REDRING].scale,
     zoffset = LightObjects[MT_REDRING].zoffset,
+    photosensitive = LightObjects[MT_REDRING].photosensitive
 }
 
 LightObjects[MT_THROWNSCATTER] = {
     color = LightObjects[MT_SCATTERRING].color,
     scale = LightObjects[MT_REDRING].scale,
     zoffset = LightObjects[MT_REDRING].zoffset,
+    photosensitive = LightObjects[MT_REDRING].photosensitive
 }
 
 ------------Hazards
