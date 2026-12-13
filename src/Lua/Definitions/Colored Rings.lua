@@ -11,9 +11,9 @@ local function TryColoredRingsCompat()
     LightObjects[MT_RING].color = nil
     LightObjects[MT_SPARK].color = nil
     LightObjects[MT_FLINGRING].color = nil
-    LightObjects[MT_RING].thinker = colored_ringsthink
-    LightObjects[MT_SPARK].thinker = colored_ringsthink
-    LightObjects[MT_FLINGRING].thinker = colored_ringsthink
+    LightObjects[MT_RING].thinker = colored_ringsthink -- Because aparently rings color are handled different.
+    LightObjects[MT_SPARK].func_spawn = colored_ringsthink
+    LightObjects[MT_FLINGRING].func_spawn = colored_ringsthink
 
     coloredrings_loaded = true
 end
