@@ -144,29 +144,25 @@ rawset(_G, "InitCorona", InitCorona)
 
 --Assign coronas for the defined object types in the LightObjects table
 
-addHook("AddonLoaded", function()
+local function LoadDefinitions()
     for i = 0, #mobjinfo - 1 do
         if not LightObjects[i] then continue end
         if LoadedObjects[i] then continue end --Is already defined, skip
 
-        addHook("MobjSpawn", function(mo)
-            InitCorona(mo) --initialize corona
-        end, i)
+        addHook("MobjSpawn", InitCorona, i)
         LoadedObjects[i] = {specifichide = false}
-
         print("Corona added for object "..i)
     end
-end)
+end
+LoadDefinitions()
+addHook("AddonLoaded", LoadDefinitions)
 
 -- RSR has a special case where coronas doesn't get spawned on MobjSpawn.
 -- So in the remote case where coronas aren't spawned on MobjSpawn, we have to use a MapLoad hook as well
 -- mobjs.iterate, yes, but it's called once so it's ok.
 addHook("MapLoad", function()
     for mo in mobjs.iterate() do
-        local cmobj = LightObjects[mo.type]
-        if not cmobj then continue end
-        if not mo.coronaspawned then continue end
-        if LoadedObjects[mo.type].specifichide then LoadedObjects[mo.type].specifichide = false end
+        if not LightObjects[mo.type] then return end
         InitCorona(mo)
     end
 end)
