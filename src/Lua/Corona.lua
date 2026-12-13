@@ -108,6 +108,10 @@ local function InitCorona(mo)
         end
     end
 
+    if cmobj.func_spawn then
+        cmobj.func_spawn(corona, mo)
+    end
+
     -- Will the corona spawn a floorlight as well?
     if not floorsprites then return end
     if corona_cmobj.floorlight then
