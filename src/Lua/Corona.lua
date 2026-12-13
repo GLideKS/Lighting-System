@@ -145,6 +145,11 @@ local function InitCorona(mo)
             insert(postthink_coronas, floorlight)
         end
 
+        -- Photosensitive
+        if corona_cmobj.photosensitive then
+            floorlight.renderflags = $|photosensitive_flag
+        end
+
         CoronaSplatScale(floorlight)
         P_SetOrigin(floorlight, corona.x, corona.y, corona.floorz) --Fixes interpolation issues
     end
