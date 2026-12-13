@@ -34,10 +34,14 @@ local drawdist = CV_FindVar("drawdist")
 local maxdrawdist = 8192 * FU
 local far_updaterate = TICRATE/2
 
+-- Is the corona closer to the camera?
+-- TODO for 2.2.16: Rely on camera_t only since camera_t userdata doesn't update on first person on .15
 local function IsCloserToCam(mo)
-    if not camera then return end
+    local source = camera.chase and camera or (displayplayer and displayplayer.realmo)
+
+    if not source then return end
     if not drawdist.value then return true end
-    local dist = P_AproxDistance(mo.x - camera.x, mo.y - camera.y)
+    local dist = P_AproxDistance(mo.x - source.x, mo.y - source.y)
 
     return dist < drawdist.value * FU
 end
