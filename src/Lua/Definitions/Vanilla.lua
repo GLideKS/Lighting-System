@@ -38,6 +38,26 @@ LightObjects[MT_REDTEAMRING] = {
     nothink = LightObjects[MT_RING].nothink
 }
 
+LightObjects[MT_COIN] = { -- Mario
+    color = SKINCOLOR_YELLOW,
+    alpha = FU * 3 / 9,
+    scale = FU * 3 / 8,
+    stayondeath = true,
+    centered_offset = true,
+    zoffset = 5,
+    hide_on_lite = true,
+    nothink = true
+}
+
+LightObjects[MT_FLINGCOIN] = {
+    color = LightObjects[MT_COIN].color,
+    alpha = LightObjects[MT_COIN].alpha,
+    scale = LightObjects[MT_COIN].scale,
+    centered_offset = LightObjects[MT_COIN].centered_offset,
+    zoffset = LightObjects[MT_COIN].zoffset,
+    hide_on_lite = LightObjects[MT_COIN].hide_on_lite,
+}
+
 LightObjects[MT_TOKEN] = {
     color = SKINCOLOR_SILVER,
     scale = FU/2,
@@ -128,9 +148,44 @@ LightObjects[MT_EMERHUNT] = {
     nothink = emmy.nothink
 }
 
+LightObjects[MT_GOTEMERALD] = { -- Got emerald, on a special stage
+    scale = emmy.scale,
+    alpha = emmy.alpha,
+    floorlight = emmy.floorlight,
+    zoffset = emmy.zoffset + 4,
+    states = {
+        -- Doesn't seem to be used in the source code but just in case
+        [S_CEMG1] = {color = LightObjects[MT_EMERALD1].color},
+        [S_CEMG2] = {color = LightObjects[MT_EMERALD2].color},
+        [S_CEMG3] = {color = LightObjects[MT_EMERALD3].color},
+        [S_CEMG4] = {color = LightObjects[MT_EMERALD4].color},
+        [S_CEMG5] = {color = LightObjects[MT_EMERALD5].color},
+        [S_CEMG6] = {color = LightObjects[MT_EMERALD6].color},
+        [S_CEMG7] = {color = LightObjects[MT_EMERALD7].color},
+
+        -- Orbiting Chaos Emeralds
+        [S_ORBITEM1] = {color = LightObjects[MT_EMERALD1].color},
+        [S_ORBITEM2] = {color = LightObjects[MT_EMERALD2].color},
+        [S_ORBITEM3] = {color = LightObjects[MT_EMERALD3].color},
+        [S_ORBITEM4] = {color = LightObjects[MT_EMERALD4].color},
+        [S_ORBITEM5] = {color = LightObjects[MT_EMERALD5].color},
+        [S_ORBITEM6] = {color = LightObjects[MT_EMERALD6].color},
+        [S_ORBITEM7] = {color = LightObjects[MT_EMERALD7].color},
+        [S_ORBITEM8] = {color = SKINCOLOR_GOLDENROD}, -- 8th chaos emerald? probably the hidden special stage.
+
+        -- Orbiting Ideyas
+        [S_ORBIDYA1] = {color = SKINCOLOR_RED},
+        [S_ORBIDYA2] = true,
+        [S_ORBIDYA3] = {color = SKINCOLOR_GREEN},
+        [S_ORBIDYA4] = {color = SKINCOLOR_YELLOW},
+        [S_ORBIDYA5] = {color = SKINCOLOR_BLUE},
+    }
+}
+
 LightObjects[MT_FIREFLOWER] = {
     scale = FU/2,
-    zoffset = -7,
+    alpha = FU/2,
+    zoffset = -13,
     floorlight = true
 }
 
@@ -528,6 +583,51 @@ LightObjects[MT_CYBRAKDEMON_ELECTRIC_BARRIER] = {
     scale = FU,
     alpha = FU/3,
     zoffset = -25,
+    floorlight = true
+}
+
+local proxtnt = {color = SKINCOLOR_YELLOW, zoffset = -20, alpha = FU / 3}
+local barrel_explode = {
+    scale = FU * 2,
+    states = {
+        -- Proximity TNT
+        [S_PROXIMITY_TNT_TRIGGER1] = proxtnt,
+        [S_PROXIMITY_TNT_TRIGGER3] = proxtnt,
+        [S_PROXIMITY_TNT_TRIGGER5] = proxtnt,
+        [S_PROXIMITY_TNT_TRIGGER7] = proxtnt,
+        [S_PROXIMITY_TNT_TRIGGER9] = proxtnt,
+        [S_PROXIMITY_TNT_TRIGGER11] = proxtnt,
+        [S_PROXIMITY_TNT_TRIGGER13] = proxtnt,
+        [S_PROXIMITY_TNT_TRIGGER15] = proxtnt,
+        [S_PROXIMITY_TNT_TRIGGER17] = proxtnt,
+        [S_PROXIMITY_TNT_TRIGGER19] = proxtnt,
+        [S_PROXIMITY_TNT_TRIGGER21] = proxtnt,
+        [S_PROXIMITY_TNT_TRIGGER23] = proxtnt,
+
+        -- Fang Bomb Explosion
+        [S_FBOMB_EXPL2] = true,
+        [S_FBOMB_EXPL3] = {color = SKINCOLOR_YELLOW},
+        [S_FBOMB_EXPL4] = {color = SKINCOLOR_SALMON, alpha = FU / 3, scale = FU * 3},
+        [S_FBOMB_EXPL5] = {color = SKINCOLOR_RED, alpha = FU / 4},
+
+        -- Explosion
+        [S_TNTBARREL_EXPL3] = true,
+        [S_TNTBARREL_EXPL4] = {color = SKINCOLOR_YELLOW},
+        [S_TNTBARREL_EXPL5] = {color = SKINCOLOR_SALMON, alpha = FU / 3, scale = FU * 3},
+        [S_TNTBARREL_EXPL6] = {color = SKINCOLOR_RED, alpha = FU / 4},
+    },
+    stayondeath = true
+}
+
+LightObjects[MT_TNTBARREL] = barrel_explode
+LightObjects[MT_PROXIMITYTNT] = barrel_explode
+LightObjects[MT_FBOMB] = barrel_explode
+
+LightObjects[MT_SHOCKWAVE] = {
+    color = SKINCOLOR_SKY,
+    alpha = FU/3,
+    scale = FU * 4 / 5,
+    zoffset = 15,
     floorlight = true
 }
 

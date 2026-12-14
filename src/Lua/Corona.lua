@@ -38,10 +38,14 @@ local far_updaterate = TICRATE/2
 local photosensitive = CV_FindVar("photosensitive")
 local photosensitive_flag = RF_PHOTOSENSITIVE or 0
 
+-- Is the corona closer to the camera?
+-- TODO for 2.2.16: Rely on camera_t only since camera_t userdata doesn't update on first person on .15
 local function IsCloserToCam(mo)
-    if not camera then return end
+    local source = camera.chase and camera or (displayplayer and displayplayer.realmo)
+
+    if not source then return end
     if not drawdist.value then return true end
-    local dist = P_AproxDistance(mo.x - camera.x, mo.y - camera.y)
+    local dist = P_AproxDistance(mo.x - source.x, mo.y - source.y)
 
     return dist < drawdist.value * FU
 end
@@ -211,7 +215,7 @@ local function Corona(mo)
 
     local cmobj = LightObjects[t.type]
     local corona_cmobj = mo.cmobj
-    local loaded = t and LoadedObjects[t.type]
+    local loaded = LoadedObjects[t.type]
     if not corona_toggle then RemoveCorona(mo) return end -- Coronas are off
     if (corona_cmobj.hide_on_lite and lite_mode) then RemoveCorona(mo) return end -- Defined to be hidden on lite mode
     if not (t.health or corona_cmobj.stayondeath) then RemoveCorona(mo) return end
