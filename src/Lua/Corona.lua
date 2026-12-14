@@ -202,7 +202,7 @@ local function Corona(mo)
 
     local cmobj = LightObjects[t.type]
     local corona_cmobj = mo.cmobj
-    local loaded = t and LoadedObjects[t.type]
+    local loaded = LoadedObjects[t.type]
     if not corona_toggle then RemoveCorona(mo) return end -- Coronas are off
     if (corona_cmobj.hide_on_lite and lite_mode) then RemoveCorona(mo) return end -- Defined to be hidden on lite mode
     if not (t.health or corona_cmobj.stayondeath) then RemoveCorona(mo) return end
