@@ -121,7 +121,7 @@ local function CoronaSplatScale(floorlight) --This is only for floorlights
         return
     end
 
-    local t = floorlight.coronaorigin
+    local t = floorlight.tracer
 
     --Distance checks to scale the floorsprite
     local t_scale = t.scale
@@ -145,20 +145,9 @@ local function CoronaSplatScale(floorlight) --This is only for floorlights
     floorlight.spriteyscale = scale
 end
 
---Removes the corona properly from the object. This is not just a P_RemoveMobj
----@param mo mobj_t
-local function RemoveCorona(mo)
-    if not mo.floor and (mo.target and mo.target.valid) then
-        mo.target.coronaspawned = false
-    end
-
-    P_RemoveMobj(mo)
-end
-
 rawset(_G, "Corona_Color", Corona_Color)
 rawset(_G, "Corona_Alpha", Corona_Alpha)
 rawset(_G, "Corona_Scale", Corona_Scale)
 rawset(_G, "Corona_State", Corona_State)
 rawset(_G, "CoronaSplatScale", CoronaSplatScale)
 rawset(_G, "Corona_UpdateZOffset", Corona_UpdateZOffset)
-rawset(_G, "RemoveCorona", RemoveCorona)

@@ -14,12 +14,12 @@ local MT_GKS_CORONA = MT_GKS_CORONA
 local MT_GKS_CORONA_SPLAT = MT_GKS_CORONA_SPLAT
 local corona_rf = RF_NOCOLORMAPS|RF_BRIGHTMASK
 local splat_rf = RF_SLOPESPLAT|RF_NOSPLATBILLBOARD|RF_OBJECTSLOPESPLAT|RF_FLOORSPRITE
+local A_CapeChase = A_CapeChase
 local Corona_Color = Corona_Color
 local Corona_Alpha = Corona_Alpha
 local Corona_Scale = Corona_Scale
 local Corona_UpdateZOffset = Corona_UpdateZOffset
 local Corona_State = Corona_State
-local RemoveCorona = RemoveCorona
 local LoadedObjects = LoadedObjects
 local LightObjects = LightObjects
 local P_SpawnMobj = P_SpawnMobj
@@ -30,25 +30,9 @@ local CoronaSplatScale = CoronaSplatScale
 
 local postthink_coronas = {}
 
-local drawdist = CV_FindVar("drawdist")
-local maxdrawdist = 8192 * FU
-local far_updaterate = TICRATE/2
-
 -- v2.2.16 pretty much. If not? then probably for v2.2.17 ig
 local photosensitive = CV_FindVar("photosensitive")
 local photosensitive_flag = RF_PHOTOSENSITIVE or 0
-
--- Is the corona closer to the camera?
--- TODO for 2.2.16: Rely on camera_t only since camera_t userdata doesn't update on first person on .15
-local function IsCloserToCam(mo)
-    local source = camera.chase and camera or (displayplayer and displayplayer.realmo)
-
-    if not source then return end
-    if not drawdist.value then return true end
-    local dist = P_AproxDistance(mo.x - source.x, mo.y - source.y)
-
-    return dist < drawdist.value * FU
-end
 
 --Initializes a corona/light for `mo` if it's defined on the `LightObjects` table.
 ---@param mo mobj_t
@@ -58,7 +42,7 @@ local function InitCorona(mo)
     local cmobj = LightObjects[mo.type]
 
     if not (mo and mo.valid) then return end -- For some reason an object sometimes don't exist at spawn??? what is this game
-    if mo.coronaspawned then return end -- Already spawned, don't run this again
+    if (mo.corona and mo.corona.valid) then return end -- Already spawned, don't run this again
 
     if (cmobj.hide_on_lite and lite_mode) then return end -- Do not spawn on lite mode
     if LoadedObjects[mo.type].specifichide then return end -- If it's set to be hidden for this specific object, don't continue.
@@ -73,7 +57,7 @@ local function InitCorona(mo)
         insert(postthink_coronas, corona)
     end
 
-    mo.coronaspawned = true -- Tell the assigned object that it's corona spawned. to be used when you get a resynch
+    mo.corona = corona -- The corona belongs to the object
     P_SetOrigin(corona, mo.x, mo.y, mo.z) -- Fixes interpolation issues
 
     -- Set corona scale
@@ -108,7 +92,6 @@ local function InitCorona(mo)
 
     -- Mostly for flipped gravity
     corona.eflags = mo.eflags
-    corona.height = mo.height
 
     -- Will it draw on the specific state?
     if corona_cmobj.states then
@@ -125,24 +108,20 @@ local function InitCorona(mo)
 
     -- Will the corona spawn a floorlight as well?
     if not floorsprites then return end
-    if corona_cmobj.floorlight then
-        if corona_cmobj.states --Don't even spawn the floorlight if state/sprite doesn't match
-        and corona_cmobj.nothink
-        and not Corona_State(corona) then
-            return
-        end
 
+    if corona_cmobj.floorlight then
         local floorlight = P_SpawnMobj(corona.x, corona.y, corona.floorz, MT_GKS_CORONA_SPLAT)
-        floorlight.floor = true -- Mark it as a floor light
+        floorlight.target = mo -- Points to the object itself, for movement and stuff
+        floorlight.tracer = corona -- Points to the corona as a reference to which scale, color and state will take from it.
         floorlight.scale = corona.scale
-        floorlight.coronaorigin = corona
-        floorlight.target = mo
         floorlight.alpha = corona.alpha
 		floorlight.radius = corona.radius
-        floorlight.renderflags = $|corona_rf|splat_rf
+        floorlight.renderflags = corona.renderflags|splat_rf
+        floorlight.eflags = corona.eflags
         floorlight.spritexscale = corona.spritexscale
         floorlight.spriteyscale = corona.spriteyscale
         floorlight.translation = corona.translation
+        floorlight.nothink = corona_cmobj.nothink
 
         if corona_cmobj.postthinkmove then
             insert(postthink_coronas, floorlight)
@@ -155,6 +134,7 @@ local function InitCorona(mo)
 
         CoronaSplatScale(floorlight)
         P_SetOrigin(floorlight, corona.x, corona.y, corona.floorz) --Fixes interpolation issues
+        floorlight.floor = true -- Finally mark it as a floor light
     end
 end
 rawset(_G, "InitCorona", InitCorona)
@@ -186,7 +166,6 @@ end)
 
 -- Hacky way to load coronas on server mid-join
 local function LoadCoronaMidJoin()
-    if isdedicatedserver then return end
     if not netgame then return end
     if not consoleplayer then return end
     if not corona_toggle then return end
@@ -216,23 +195,20 @@ local function Corona(mo)
     local cmobj = LightObjects[t.type]
     local corona_cmobj = mo.cmobj
     local loaded = LoadedObjects[t.type]
-    if not corona_toggle then RemoveCorona(mo) return end -- Coronas are off
-    if (corona_cmobj.hide_on_lite and lite_mode) then RemoveCorona(mo) return end -- Defined to be hidden on lite mode
-    if not (t.health or corona_cmobj.stayondeath) then RemoveCorona(mo) return end
-    if loaded.specifichide then RemoveCorona(mo) return end -- The object assigned is removed
-
-    if not IsCloserToCam(mo) then return end -- Don't update if it's too far from the camera
-    if P_AproxDistance(mo.x - camera.x, mo.y - camera.y) > maxdrawdist and not (leveltime % far_updaterate == 0) then return end
+    if not corona_toggle then P_RemoveMobj(mo) return end -- Coronas are off
+    if (corona_cmobj.hide_on_lite and lite_mode) then P_RemoveMobj(mo) return end -- Defined to be hidden on lite mode
+    if not (t.health or corona_cmobj.stayondeath) then P_RemoveMobj(mo) return end
+    if loaded.specifichide then P_RemoveMobj(mo) return end -- The object assigned is removed
 
     if cmobj.thinker then
         cmobj.thinker(mo, t)
     end
 
     if corona_cmobj.nothink then --Is the corona defined to have a reduced thinker?
-        if (mo.x != t.x) then RemoveCorona(mo) return end -- Remove when it's moving
-        if (mo.y != t.y) then RemoveCorona(mo) return end
-        if (mo.z != t.z) then RemoveCorona(mo) return end
-        if (corona_cmobj.states and not Corona_State(mo)) then RemoveCorona(mo) return end -- When the state or sprite doesn't match
+        if (mo.x != t.x) then P_RemoveMobj(mo) return end -- Remove when it's moving
+        if (mo.y != t.y) then P_RemoveMobj(mo) return end
+        if (mo.z != t.z) then P_RemoveMobj(mo) return end
+        if (corona_cmobj.states and not Corona_State(mo)) then P_RemoveMobj(mo) return end -- When the state or sprite doesn't match
         return
     end
 
@@ -246,7 +222,6 @@ local function Corona(mo)
     mo.spritexscale = scale
     mo.spriteyscale = scale
     mo.scale = t.scale
-    mo.height = t.height
     mo.spriteyoffset = zoffset
 
     if corona_cmobj.follow_spriteoffsets then
@@ -254,7 +229,7 @@ local function Corona(mo)
     end
 
     if not corona_cmobj.postthinkmove then
-        P_MoveOrigin(mo, t.x, t.y, t.z)
+        A_CapeChase(mo)
     end
 
     -- Bring back corona flicker if photosensitive is off
@@ -262,8 +237,6 @@ local function Corona(mo)
     and (mo.state == S_GKS_CORONA and corona_cmobj.flicker) then
         mo.state = S_GKS_CORONA_FLICKER
     end
-
-    mo.eflags = t.eflags --Adapt to flipped gravity
 
     --Will it draw on the specific state?
     if not corona_cmobj.states then return end
@@ -277,26 +250,23 @@ end
 
 --Corona floorsprite
 local function CoronaSplat(mo)
-    local t = mo.target
-    local origin = mo.coronaorigin
+    local t = mo.target -- Object
+    local origin = mo.tracer -- Corona reference
 
     if not (origin and origin.valid) then -- As long as the corona exists
-        RemoveCorona(mo)
+        P_RemoveMobj(mo)
         return
     end
 
     if not floorsprites then -- Is floorsprites enabled
-        RemoveCorona(mo)
+        P_RemoveMobj(mo)
         return
     end
 
-    if not IsCloserToCam(mo) then return end
-    if P_AproxDistance(mo.x - camera.x, mo.y - camera.y) > maxdrawdist and not (leveltime % far_updaterate == 0) then return end
-
-    P_MoveOrigin(mo, t.x, t.y, (P_MobjFlip(t) == -1) and t.ceilingz or t.floorz)
+    P_MoveOrigin(mo, t.x, t.y, (P_MobjFlip(mo) == -1) and t.ceilingz or t.floorz)
     CoronaSplatScale(mo)
 
-    if origin.cmobj.nothink then return end
+    if mo.nothink then return end
 
     --Copy everything from the main corona
 	mo.translation = origin.translation
@@ -321,7 +291,7 @@ local function PostThink()
             if mo.floor then
                 P_MoveOrigin(mo, t.x, t.y, (P_MobjFlip(t) == -1) and t.ceilingz or t.floorz)
             else
-                P_MoveOrigin(mo, t.x, t.y, t.z)
+                A_CapeChase(mo)
             end
 
         else
