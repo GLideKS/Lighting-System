@@ -208,14 +208,7 @@ local function Corona(mo)
 
     A_CapeChase(mo)
 
-    if cmobj.nothink then -- NOTHINK behavior
-
-        if cmobj.states and not Corona_State(mo) then -- Remove it straight up if the state doesn't match.
-            P_RemoveMobj(mo)
-        end
-
-        return
-    end
+    if cmobj.nothink then return end -- NOTHINK behavior
 
     local zoffset = Corona_UpdateZOffset(mo, t)
     local alpha = Corona_Alpha(mo)
