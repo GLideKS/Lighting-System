@@ -53,7 +53,7 @@ local function InitCorona(mo)
     local cmobj = LightObjects[mo.type]
 
     if not (mo and mo.valid) then return end -- For some reason an object sometimes don't exist at spawn??? what is this game
-    if mo.corona then return end -- Already spawned, don't run this again
+    if (mo.corona and mo.corona.valid) then return end -- Already spawned, don't run this again
 
     if (cmobj.hide_on_lite and lite_mode) then return end -- Do not spawn on lite mode
     if LoadedObjects[mo.type].specifichide then return end -- If it's set to be hidden for this specific object, don't continue.
