@@ -153,7 +153,6 @@ end)
 
 -- Hacky way to load coronas on server mid-join
 local function LoadCoronaMidJoin()
-    if isdedicatedserver then return end
     if not netgame then return end
     if not consoleplayer then return end
     if not corona_toggle then return end
