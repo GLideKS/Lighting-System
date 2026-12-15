@@ -114,7 +114,7 @@ local function Corona_UpdateZOffset(corona, target)
     local cmobj = LightObjects[objecttype]
     local corona_zoffset = cmobj.zoffset or 0
     local scale = FixedMul(target.scale, FixedDiv(target.spritexscale, target.spriteyscale))
-    local height = FixedMul(scale, target.info.height)
+    local height = min(target.height, FixedMul(scale, target.info.height))
     local height_offset = ((cmobj.centered_offset and height/2) or height) + (cmobj.follow_spriteoffsets and target.spriteyoffset or 0)
 
     return FixedDiv(corona_zoffset * FU + FixedDiv(height_offset, scale), (corona.spriteyscale or 1))
