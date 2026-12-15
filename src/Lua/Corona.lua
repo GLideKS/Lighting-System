@@ -14,6 +14,7 @@ local MT_GKS_CORONA = MT_GKS_CORONA
 local MT_GKS_CORONA_SPLAT = MT_GKS_CORONA_SPLAT
 local corona_rf = RF_NOCOLORMAPS|RF_BRIGHTMASK
 local splat_rf = RF_SLOPESPLAT|RF_NOSPLATBILLBOARD|RF_OBJECTSLOPESPLAT|RF_FLOORSPRITE
+local A_CapeChase = A_CapeChase
 local Corona_Color = Corona_Color
 local Corona_Alpha = Corona_Alpha
 local Corona_Scale = Corona_Scale
@@ -99,7 +100,6 @@ local function InitCorona(mo)
 
     -- Mostly for flipped gravity
     corona.eflags = mo.eflags
-    corona.height = mo.height
 
     -- Will it draw on the specific state?
     if corona_cmobj.states then
@@ -130,6 +130,7 @@ local function InitCorona(mo)
         floorlight.alpha = corona.alpha
 		floorlight.radius = corona.radius
         floorlight.renderflags = corona.renderflags|splat_rf
+        floorlight.eflags = corona.eflags
         floorlight.spritexscale = corona.spritexscale
         floorlight.spriteyscale = corona.spriteyscale
         floorlight.translation = corona.translation
@@ -232,7 +233,6 @@ local function Corona(mo)
     mo.spritexscale = scale
     mo.spriteyscale = scale
     mo.scale = t.scale
-    mo.height = t.height
     mo.spriteyoffset = zoffset
 
     if corona_cmobj.follow_spriteoffsets then
@@ -240,10 +240,8 @@ local function Corona(mo)
     end
 
     if not corona_cmobj.postthinkmove then
-        P_MoveOrigin(mo, t.x, t.y, t.z)
+        A_CapeChase(mo)
     end
-
-    mo.eflags = t.eflags --Adapt to flipped gravity
 
     --Will it draw on the specific state?
     if not corona_cmobj.states then return end
@@ -273,7 +271,7 @@ local function CoronaSplat(mo)
     if not IsCloserToCam(mo) then return end
     if P_AproxDistance(mo.x - camera.x, mo.y - camera.y) > maxdrawdist and not (leveltime % far_updaterate == 0) then return end
 
-    P_MoveOrigin(mo, t.x, t.y, (P_MobjFlip(t) == -1) and t.ceilingz or t.floorz)
+    P_MoveOrigin(mo, t.x, t.y, (P_MobjFlip(mo) == -1) and t.ceilingz or t.floorz)
     CoronaSplatScale(mo)
 
     if origin.cmobj.nothink then return end
@@ -301,7 +299,7 @@ local function PostThink()
             if mo.floor then
                 P_MoveOrigin(mo, t.x, t.y, (P_MobjFlip(t) == -1) and t.ceilingz or t.floorz)
             else
-                P_MoveOrigin(mo, t.x, t.y, t.z)
+                A_CapeChase(mo)
             end
 
         else
