@@ -134,6 +134,7 @@ local function InitCorona(mo)
         floorlight.spritexscale = corona.spritexscale
         floorlight.spriteyscale = corona.spriteyscale
         floorlight.translation = corona.translation
+        floorlight.nothink = corona_cmobj.nothink
 
         if corona_cmobj.postthinkmove then
             insert(postthink_coronas, floorlight)
@@ -274,7 +275,7 @@ local function CoronaSplat(mo)
     P_MoveOrigin(mo, t.x, t.y, (P_MobjFlip(mo) == -1) and t.ceilingz or t.floorz)
     CoronaSplatScale(mo)
 
-    if origin.cmobj.nothink then return end
+    if mo.nothink then return end
 
     --Copy everything from the main corona
 	mo.translation = origin.translation
