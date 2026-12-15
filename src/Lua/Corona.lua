@@ -170,7 +170,6 @@ end
 --TODO: Add a reduced thinker as well...?
 ---@param mo mobj_t
 local function Corona(mo)
-    if not (mo and mo.valid) then return end --This game is dumb
     local t = mo.target
 
     if not (t and t.valid) then
