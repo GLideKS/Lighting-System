@@ -30,22 +30,6 @@ local CoronaSplatScale = CoronaSplatScale
 
 local postthink_coronas = {}
 
-local drawdist = CV_FindVar("drawdist")
-local maxdrawdist = 8192 * FU
-local far_updaterate = TICRATE/2
-
--- Is the corona closer to the camera?
--- TODO for 2.2.16: Rely on camera_t only since camera_t userdata doesn't update on first person on .15
-local function IsCloserToCam(mo)
-    local source = camera.chase and camera or (displayplayer and displayplayer.realmo)
-
-    if not source then return end
-    if not drawdist.value then return true end
-    local dist = P_AproxDistance(mo.x - source.x, mo.y - source.y)
-
-    return dist < drawdist.value * FU
-end
-
 --Initializes a corona/light for `mo` if it's defined on the `LightObjects` table.
 ---@param mo mobj_t
 local function InitCorona(mo)
@@ -204,9 +188,6 @@ local function Corona(mo)
     if not (t.health or corona_cmobj.stayondeath) then P_RemoveMobj(mo) return end
     if loaded.specifichide then P_RemoveMobj(mo) return end -- The object assigned is removed
 
-    if not IsCloserToCam(mo) then return end -- Don't update if it's too far from the camera
-    if P_AproxDistance(mo.x - camera.x, mo.y - camera.y) > maxdrawdist and not (leveltime % far_updaterate == 0) then return end
-
     if cmobj.thinker then
         cmobj.thinker(mo, t)
     end
@@ -263,9 +244,6 @@ local function CoronaSplat(mo)
         P_RemoveMobj(mo)
         return
     end
-
-    if not IsCloserToCam(mo) then return end
-    if P_AproxDistance(mo.x - camera.x, mo.y - camera.y) > maxdrawdist and not (leveltime % far_updaterate == 0) then return end
 
     P_MoveOrigin(mo, t.x, t.y, (P_MobjFlip(mo) == -1) and t.ceilingz or t.floorz)
     CoronaSplatScale(mo)
