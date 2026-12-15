@@ -14,7 +14,8 @@ local MT_GKS_CORONA = MT_GKS_CORONA
 local MT_GKS_CORONA_SPLAT = MT_GKS_CORONA_SPLAT
 local corona_rf = RF_NOCOLORMAPS|RF_BRIGHTMASK
 local splat_rf = RF_SLOPESPLAT|RF_NOSPLATBILLBOARD|RF_OBJECTSLOPESPLAT|RF_FLOORSPRITE
-local A_CapeChase = A_CapeChase
+local MFE_VERTICALFLIP = MFE_VERTICALFLIP
+local MF2_OBJECTFLIP = MF2_OBJECTFLIP
 local Corona_Color = Corona_Color
 local Corona_Alpha = Corona_Alpha
 local Corona_Scale = Corona_Scale
@@ -27,6 +28,25 @@ local P_SpawnMobjFromMobj = P_SpawnMobjFromMobj
 local P_SetOrigin = P_SetOrigin
 local P_MoveOrigin = P_MoveOrigin
 local CoronaSplatScale = CoronaSplatScale
+
+-- Softcoded version of A_CapeChase just for corona needs
+local function P_SoftCapeChase(mo, t)
+    local z_pos = 0 -- this will rely on flipped gravity below
+    local tx = t.x
+    local ty = t.y
+
+    if (t.eflags & MFE_VERTICALFLIP) then
+		mo.eflags = $|MFE_VERTICALFLIP
+		mo.flags2 = $|MF2_OBJECTFLIP
+        z_pos = t.z + t.height - mo.height
+	else
+		mo.eflags = $ & ~MFE_VERTICALFLIP
+		mo.flags2 = $ & ~MF2_OBJECTFLIP
+        z_pos = t.z
+    end
+
+    P_MoveOrigin(mo, tx, ty, z_pos)
+end
 
 local postthink_coronas = {}
 
@@ -206,7 +226,7 @@ local function Corona(mo)
         cmobj.thinker(mo, t)
     end
 
-    A_CapeChase(mo)
+    P_SoftCapeChase(mo, t)
 
     if cmobj.nothink then return end -- NOTHINK behavior
 
@@ -279,7 +299,7 @@ local function PostThink()
             if mo.floor then
                 P_MoveOrigin(mo, t.x, t.y, (P_MobjFlip(t) == -1) and t.ceilingz or t.floorz)
             else
-                A_CapeChase(mo)
+                P_SoftCapeChase(mo, t)
             end
 
         else
