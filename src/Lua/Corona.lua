@@ -124,13 +124,12 @@ local function InitCorona(mo)
         end
 
         local floorlight = P_SpawnMobj(corona.x, corona.y, corona.floorz, MT_GKS_CORONA_SPLAT)
-        floorlight.floor = true -- Mark it as a floor light
+        floorlight.target = mo -- Points to the object itself, for movement and stuff
+        floorlight.tracer = corona -- Points to the corona as a reference to which scale, color and state will take from it.
         floorlight.scale = corona.scale
-        floorlight.coronaorigin = corona
-        floorlight.target = mo
         floorlight.alpha = corona.alpha
 		floorlight.radius = corona.radius
-        floorlight.renderflags = $|corona_rf|splat_rf
+        floorlight.renderflags = corona.renderflags|splat_rf
         floorlight.spritexscale = corona.spritexscale
         floorlight.spriteyscale = corona.spriteyscale
         floorlight.translation = corona.translation
@@ -141,6 +140,7 @@ local function InitCorona(mo)
 
         CoronaSplatScale(floorlight)
         P_SetOrigin(floorlight, corona.x, corona.y, corona.floorz) --Fixes interpolation issues
+        floorlight.floor = true -- Finally mark it as a floor light
     end
 end
 rawset(_G, "InitCorona", InitCorona)
@@ -257,8 +257,8 @@ end
 
 --Corona floorsprite
 local function CoronaSplat(mo)
-    local t = mo.target
-    local origin = mo.coronaorigin
+    local t = mo.target -- Object
+    local origin = mo.tracer -- Corona reference
 
     if not (origin and origin.valid) then -- As long as the corona exists
         P_RemoveMobj(mo)

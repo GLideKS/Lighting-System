@@ -121,7 +121,7 @@ local function CoronaSplatScale(floorlight) --This is only for floorlights
         return
     end
 
-    local t = floorlight.coronaorigin
+    local t = floorlight.tracer
 
     --Distance checks to scale the floorsprite
     local t_scale = t.scale
