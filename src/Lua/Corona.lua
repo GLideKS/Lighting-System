@@ -145,7 +145,7 @@ addHook("AddonLoaded", LoadDefinitions)
 -- mobjs.iterate, yes, but it's called once so it's ok.
 addHook("MapLoad", function()
     for mo in mobjs.iterate() do
-        if not LightObjects[mo.type] then return end
+        if not LightObjects[mo.type] then continue end
         InitCorona(mo)
     end
 end)
@@ -172,28 +172,48 @@ end
 local function Corona(mo)
     local t = mo.target
 
-    if not (t and t.valid) then
+    if not (t and t.valid) then -- Remove if the object itself doesn't exist anymore
         P_RemoveMobj(mo)
         return
     end
 
+    -- So we avoid looks ups often
     local objecttype = t.type
     local cmobj = LightObjects[objecttype]
     local loaded = LoadedObjects[objecttype]
-    if not corona_toggle then P_RemoveMobj(mo) return end -- Coronas are off
-    if (cmobj.hide_on_lite and lite_mode) then P_RemoveMobj(mo) return end -- Defined to be hidden on lite mode
-    if not (t.health or cmobj.stayondeath) then P_RemoveMobj(mo) return end
-    if loaded.specifichide then P_RemoveMobj(mo) return end -- The object assigned is removed
 
-    if cmobj.thinker then
+    if not corona_toggle then -- Coronas are off
+        P_RemoveMobj(mo)
+        return
+    end
+
+    if lite_mode and cmobj.hide_on_lite then -- Remove it if lite mode is on and the object is set to be hidden on lite mode
+        P_RemoveMobj(mo)
+        return
+    end
+
+    if not (t.health or cmobj.stayondeath) then -- No health? remove it.
+        P_RemoveMobj(mo)
+        return
+    end
+
+    if loaded.specifichide then -- Remove it if the player setted that specific object to be hidden
+        P_RemoveMobj(mo)
+        return
+    end
+
+    if cmobj.thinker then -- Execute thinker if any
         cmobj.thinker(mo, t)
     end
 
-    if cmobj.nothink then --Is the corona defined to have a reduced thinker?
-        if (mo.x != t.x) then P_RemoveMobj(mo) return end -- Remove when it's moving
-        if (mo.y != t.y) then P_RemoveMobj(mo) return end
-        if (mo.z != t.z) then P_RemoveMobj(mo) return end
-        if (cmobj.states and not Corona_State(mo)) then P_RemoveMobj(mo) return end -- When the state or sprite doesn't match
+    A_CapeChase(mo)
+
+    if cmobj.nothink then -- NOTHINK behavior
+
+        if cmobj.states and not Corona_State(mo) then -- Remove it straight up if the state doesn't match.
+            P_RemoveMobj(mo)
+        end
+
         return
     end
 
@@ -211,10 +231,6 @@ local function Corona(mo)
 
     if cmobj.follow_spriteoffsets then
         mo.spritexoffset = t.spritexoffset
-    end
-
-    if not cmobj.postthinkmove then
-        A_CapeChase(mo)
     end
 
     --Will it draw on the specific state?
@@ -242,10 +258,10 @@ local function CoronaSplat(mo)
         return
     end
 
+    if mo.nothink then return end -- Don't run the rest if nothink is on.
+
     P_MoveOrigin(mo, t.x, t.y, (P_MobjFlip(mo) == -1) and t.ceilingz or t.floorz)
     CoronaSplatScale(mo)
-
-    if mo.nothink then return end
 
     --Copy everything from the main corona
 	mo.translation = origin.translation
