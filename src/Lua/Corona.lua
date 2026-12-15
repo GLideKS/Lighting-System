@@ -202,10 +202,10 @@ local function Corona(mo)
     local cmobj = LightObjects[t.type]
     local corona_cmobj = mo.cmobj
     local loaded = LoadedObjects[t.type]
-    if not corona_toggle then RemoveCorona(mo) return end -- Coronas are off
-    if (corona_cmobj.hide_on_lite and lite_mode) then RemoveCorona(mo) return end -- Defined to be hidden on lite mode
-    if not (t.health or corona_cmobj.stayondeath) then RemoveCorona(mo) return end
-    if loaded.specifichide then RemoveCorona(mo) return end -- The object assigned is removed
+    if not corona_toggle then P_RemoveMobj(mo) return end -- Coronas are off
+    if (corona_cmobj.hide_on_lite and lite_mode) then P_RemoveMobj(mo) return end -- Defined to be hidden on lite mode
+    if not (t.health or corona_cmobj.stayondeath) then P_RemoveMobj(mo) return end
+    if loaded.specifichide then P_RemoveMobj(mo) return end -- The object assigned is removed
 
     if not IsCloserToCam(mo) then return end -- Don't update if it's too far from the camera
     if P_AproxDistance(mo.x - camera.x, mo.y - camera.y) > maxdrawdist and not (leveltime % far_updaterate == 0) then return end
@@ -215,10 +215,10 @@ local function Corona(mo)
     end
 
     if corona_cmobj.nothink then --Is the corona defined to have a reduced thinker?
-        if (mo.x != t.x) then RemoveCorona(mo) return end -- Remove when it's moving
-        if (mo.y != t.y) then RemoveCorona(mo) return end
-        if (mo.z != t.z) then RemoveCorona(mo) return end
-        if (corona_cmobj.states and not Corona_State(mo)) then RemoveCorona(mo) return end -- When the state or sprite doesn't match
+        if (mo.x != t.x) then P_RemoveMobj(mo) return end -- Remove when it's moving
+        if (mo.y != t.y) then P_RemoveMobj(mo) return end
+        if (mo.z != t.z) then P_RemoveMobj(mo) return end
+        if (corona_cmobj.states and not Corona_State(mo)) then P_RemoveMobj(mo) return end -- When the state or sprite doesn't match
         return
     end
 
@@ -261,12 +261,12 @@ local function CoronaSplat(mo)
     local origin = mo.coronaorigin
 
     if not (origin and origin.valid) then -- As long as the corona exists
-        RemoveCorona(mo)
+        P_RemoveMobj(mo)
         return
     end
 
     if not floorsprites then -- Is floorsprites enabled
-        RemoveCorona(mo)
+        P_RemoveMobj(mo)
         return
     end
 
