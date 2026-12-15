@@ -116,13 +116,8 @@ local function InitCorona(mo)
 
     -- Will the corona spawn a floorlight as well?
     if not floorsprites then return end
-    if corona_cmobj.floorlight then
-        if corona_cmobj.states --Don't even spawn the floorlight if state/sprite doesn't match
-        and corona_cmobj.nothink
-        and not Corona_State(corona) then
-            return
-        end
 
+    if corona_cmobj.floorlight then
         local floorlight = P_SpawnMobj(corona.x, corona.y, corona.floorz, MT_GKS_CORONA_SPLAT)
         floorlight.target = mo -- Points to the object itself, for movement and stuff
         floorlight.tracer = corona -- Points to the corona as a reference to which scale, color and state will take from it.
