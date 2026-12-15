@@ -35,7 +35,8 @@ local postthink_coronas = {}
 local function InitCorona(mo)
     if not corona_toggle then return end -- Coronas are off, don't run
 
-    local cmobj = LightObjects[mo.type]
+    local objecttype = mo.type
+    local cmobj = LightObjects[objecttype]
 
     if not (mo and mo.valid) then return end -- For some reason an object sometimes don't exist at spawn??? what is this game
     if (mo.corona and mo.corona.valid) then return end -- Already spawned, don't run this again
@@ -46,10 +47,8 @@ local function InitCorona(mo)
     -- Prepare corona
     local corona = P_SpawnMobjFromMobj(mo, 0, 0, 0, MT_GKS_CORONA) -- Spawn!
     corona.target = mo
-    corona.cmobj = cmobj
-    local corona_cmobj = corona.cmobj
 
-    if corona_cmobj.postthinkmove then
+    if cmobj.postthinkmove then
         insert(postthink_coronas, corona)
     end
 
@@ -70,15 +69,15 @@ local function InitCorona(mo)
     corona.alpha = corona_alpha
     corona.spriteyoffset = corona_zoffset
 
-    if corona_cmobj.follow_spriteoffsets then -- Will the corona follow sprite offsets as well?
+    if cmobj.follow_spriteoffsets then -- Will the corona follow sprite offsets as well?
         corona.spritexoffset = mo.spritexoffset -- Only spritexoffset since Corona_UpdateZOffset already does the calculations for it
     end
 
-    if corona_cmobj.fullbright then -- Make the object fullbright if defined
+    if cmobj.fullbright then -- Make the object fullbright if defined
         mo.renderflags = $|RF_FULLBRIGHT
     end
 
-    if corona_cmobj.flicker then -- Make the object flicker if flicker is true
+    if cmobj.flicker then -- Make the object flicker if flicker is true
         corona.state = S_GKS_CORONA_FLICKER
     end
 
@@ -86,7 +85,7 @@ local function InitCorona(mo)
     corona.eflags = mo.eflags
 
     -- Will it draw on the specific state?
-    if corona_cmobj.states then
+    if cmobj.states then
         if Corona_State(corona) then
             corona.flags2 = $ & ~MF2_DONTDRAW
         else
@@ -101,7 +100,7 @@ local function InitCorona(mo)
     -- Will the corona spawn a floorlight as well?
     if not floorsprites then return end
 
-    if corona_cmobj.floorlight then
+    if cmobj.floorlight then
         local floorlight = P_SpawnMobj(corona.x, corona.y, corona.floorz, MT_GKS_CORONA_SPLAT)
         floorlight.target = mo -- Points to the object itself, for movement and stuff
         floorlight.tracer = corona -- Points to the corona as a reference to which scale, color and state will take from it.
@@ -113,9 +112,9 @@ local function InitCorona(mo)
         floorlight.spritexscale = corona.spritexscale
         floorlight.spriteyscale = corona.spriteyscale
         floorlight.translation = corona.translation
-        floorlight.nothink = corona_cmobj.nothink
+        floorlight.nothink = cmobj.nothink
 
-        if corona_cmobj.postthinkmove then
+        if cmobj.postthinkmove then
             insert(postthink_coronas, floorlight)
         end
 
@@ -179,23 +178,23 @@ local function Corona(mo)
         return
     end
 
-    local cmobj = LightObjects[t.type]
-    local corona_cmobj = mo.cmobj
-    local loaded = LoadedObjects[t.type]
+    local objecttype = t.type
+    local cmobj = LightObjects[objecttype]
+    local loaded = LoadedObjects[objecttype]
     if not corona_toggle then P_RemoveMobj(mo) return end -- Coronas are off
-    if (corona_cmobj.hide_on_lite and lite_mode) then P_RemoveMobj(mo) return end -- Defined to be hidden on lite mode
-    if not (t.health or corona_cmobj.stayondeath) then P_RemoveMobj(mo) return end
+    if (cmobj.hide_on_lite and lite_mode) then P_RemoveMobj(mo) return end -- Defined to be hidden on lite mode
+    if not (t.health or cmobj.stayondeath) then P_RemoveMobj(mo) return end
     if loaded.specifichide then P_RemoveMobj(mo) return end -- The object assigned is removed
 
     if cmobj.thinker then
         cmobj.thinker(mo, t)
     end
 
-    if corona_cmobj.nothink then --Is the corona defined to have a reduced thinker?
+    if cmobj.nothink then --Is the corona defined to have a reduced thinker?
         if (mo.x != t.x) then P_RemoveMobj(mo) return end -- Remove when it's moving
         if (mo.y != t.y) then P_RemoveMobj(mo) return end
         if (mo.z != t.z) then P_RemoveMobj(mo) return end
-        if (corona_cmobj.states and not Corona_State(mo)) then P_RemoveMobj(mo) return end -- When the state or sprite doesn't match
+        if (cmobj.states and not Corona_State(mo)) then P_RemoveMobj(mo) return end -- When the state or sprite doesn't match
         return
     end
 
@@ -211,16 +210,16 @@ local function Corona(mo)
     mo.scale = t.scale
     mo.spriteyoffset = zoffset
 
-    if corona_cmobj.follow_spriteoffsets then
+    if cmobj.follow_spriteoffsets then
         mo.spritexoffset = t.spritexoffset
     end
 
-    if not corona_cmobj.postthinkmove then
+    if not cmobj.postthinkmove then
         A_CapeChase(mo)
     end
 
     --Will it draw on the specific state?
-    if not corona_cmobj.states then return end
+    if not cmobj.states then return end
 
     if Corona_State(mo) then
         mo.flags2 = $ & ~MF2_DONTDRAW

@@ -4,7 +4,8 @@ local abs = abs
 ---@param mo mobj_t
 local function Corona_Color(mo)
     local t = mo.target
-    local corona_cmobj = mo.cmobj
+    local objecttype = t.type
+    local corona_cmobj = LightObjects[objecttype]
     local alt = corona_cmobj.color_alt or 0
     local default_color = (corona_cmobj.color_default_translation and t.translation) or t.color or alt or SKINCOLOR_WHITE
     local color = corona_cmobj.color or default_color
@@ -31,7 +32,8 @@ local intensity = CV_FindVar("corona_intensity")
 ---@param mo mobj_t
 local function Corona_Alpha(mo)
     local t = mo.target
-    local corona_cmobj = mo.cmobj
+    local objecttype = t.type
+    local corona_cmobj = LightObjects[objecttype]
     local alpha = corona_cmobj.alpha or FU
     local states = corona_cmobj.states
     local s = states and states[t.state]
@@ -48,7 +50,8 @@ local size = CV_FindVar("corona_size")
 ---@param mo mobj_t
 local function Corona_Scale(mo)
     local t = mo.target
-    local corona_cmobj = mo.cmobj
+    local objecttype = t.type
+    local corona_cmobj = LightObjects[objecttype]
     local scale = corona_cmobj.scale or FU
     local states = corona_cmobj.states
     local s = states and states[t.state]
@@ -63,7 +66,9 @@ end
 --If the corona has states defined, returns true if the object's state matches with the defined states.
 ---@param mo mobj_t
 local function Corona_State(mo)
-    local corona_cmobj = mo.cmobj
+    local t = mo.target
+    local objecttype = t.type
+    local corona_cmobj = LightObjects[objecttype]
     local states = corona_cmobj.states
     if not states then return false end
 
@@ -105,7 +110,8 @@ end
 ---@param corona mobj_t
 ---@param target mobj_t
 local function Corona_UpdateZOffset(corona, target)
-    local cmobj = corona.cmobj
+    local objecttype = target.type
+    local cmobj = LightObjects[objecttype]
     local corona_zoffset = cmobj.zoffset or 0
     local scale = FixedMul(target.scale, FixedDiv(target.spritexscale, target.spriteyscale))
     local height = FixedMul(scale, target.info.height)
