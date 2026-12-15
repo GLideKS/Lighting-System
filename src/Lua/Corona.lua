@@ -19,7 +19,6 @@ local Corona_Alpha = Corona_Alpha
 local Corona_Scale = Corona_Scale
 local Corona_UpdateZOffset = Corona_UpdateZOffset
 local Corona_State = Corona_State
-local RemoveCorona = RemoveCorona
 local LoadedObjects = LoadedObjects
 local LightObjects = LightObjects
 local P_SpawnMobj = P_SpawnMobj
@@ -54,7 +53,7 @@ local function InitCorona(mo)
     local cmobj = LightObjects[mo.type]
 
     if not (mo and mo.valid) then return end -- For some reason an object sometimes don't exist at spawn??? what is this game
-    if mo.coronaspawned then return end -- Already spawned, don't run this again
+    if mo.corona then return end -- Already spawned, don't run this again
 
     if (cmobj.hide_on_lite and lite_mode) then return end -- Do not spawn on lite mode
     if LoadedObjects[mo.type].specifichide then return end -- If it's set to be hidden for this specific object, don't continue.
@@ -69,7 +68,7 @@ local function InitCorona(mo)
         insert(postthink_coronas, corona)
     end
 
-    mo.coronaspawned = true -- Tell the assigned object that it's corona spawned. to be used when you get a resynch
+    mo.corona = corona -- The corona belongs to the object
     P_SetOrigin(corona, mo.x, mo.y, mo.z) -- Fixes interpolation issues
 
     -- Set corona scale
