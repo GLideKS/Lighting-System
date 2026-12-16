@@ -313,7 +313,7 @@ LightObjects[MT_SONIC3KBOSSEXPLODE] = {
 
 ------------Scenery
 
-LightObjects[MT_CANDLE] = {
+LightObjects[MT_CANDLEPRICKET] = {
     color = SKINCOLOR_ORANGE,
     scale = FU,
     states = {
@@ -326,23 +326,13 @@ LightObjects[MT_CANDLE] = {
     nothink = true
 }
 
-LightObjects[MT_CANDLEPRICKET] = {
-    color = LightObjects[MT_CANDLE].color,
-    scale = LightObjects[MT_CANDLE].scale,
-    alpha = LightObjects[MT_CANDLE].alpha,
-    zoffset = LightObjects[MT_CANDLE].zoffset,
-    floorlight = LightObjects[MT_CANDLE].floorlight,
-    hide_on_lite = LightObjects[MT_CANDLE].hide_on_lite,
-    nothink = LightObjects[MT_CANDLE].nothink
-}
-
 LightObjects[MT_FIRETORCH] = {
-    color = LightObjects[MT_CANDLE].color,
-    scale = LightObjects[MT_CANDLE].scale,
-    alpha = LightObjects[MT_CANDLE].alpha,
+    color = LightObjects[MT_CANDLEPRICKET].color,
+    scale = LightObjects[MT_CANDLEPRICKET].scale,
+    alpha = LightObjects[MT_CANDLEPRICKET].alpha,
     zoffset = -20,
-    floorlight = LightObjects[MT_CANDLE].floorlight,
-    hide_on_lite = LightObjects[MT_CANDLE].hide_on_lite,
+    floorlight = LightObjects[MT_CANDLEPRICKET].floorlight,
+    hide_on_lite = LightObjects[MT_CANDLEPRICKET].hide_on_lite,
     nothink = true
 }
 

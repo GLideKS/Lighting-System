@@ -1,9 +1,11 @@
 local function P_GetObjectName(name)
     local object = "MT_"..string.upper(name)
 
-    if mobjinfo[_G[object]] then return _G[object]
-    else return false
+    if mobjinfo[_G[object]] then
+        return _G[object]
     end
+
+    return false
 end
 
 --Command to toggle coronas. Coronas are net safe!
@@ -12,21 +14,31 @@ COM_AddCommand("corona_toggle", function(p, arg)
         if not arg then
             corona_toggle = false
             print("\x85".."Coronas Disabled.")
-        else
-            local obj = P_GetObjectName(arg) --get the object's type
-
-            --Mark it as it's specifically hidden, until you toggle corona_toggle again.
-            LoadedObjects[obj].specifichide = true
+            return
         end
+
+        -- Object specific toggle
+
+        local obj = P_GetObjectName(arg) -- Get the object's type
+
+        if not obj then -- If none found, then end it here.
+            print("\x85".."Object type ".."MT_"..string.upper(arg).." not found.")
+            return
+        end
+
+        LoadedObjects[obj].specifichide = true -- Mark it as it's specifically hidden, until you toggle corona_toggle again.
+        print("\x85".."Corona disabled for object type ".."MT_"..string.upper(arg))
     else
         corona_toggle = true
         print("\x83".."Coronas Enabled.")
-        if gamestate != GS_LEVEL then return end
-        for mo in mobjs.iterate() do
-            local cmobj = LightObjects[mo.type]
-            if not cmobj then continue end
-            if LoadedObjects[mo.type].specifichide then LoadedObjects[mo.type].specifichide = false end
-            InitCorona(mo) --this is why the command is placed after the InitCorona function
+
+        if gamestate != GS_LEVEL then return end -- Make sure we are in a map
+
+        for mo in mobjs.iterate() do -- Enable coronas
+            if not LightObjects[mo.type] then continue end
+            if (mo.corona and mo.corona.valid) then continue end
+            LoadedObjects[mo.type].specifichide = false
+            InitCorona(mo)
         end
     end
 end, COM_LOCAL)
@@ -42,10 +54,11 @@ COM_AddCommand("corona_litemode", function()
 
 		if not corona_toggle then return end
         if gamestate != GS_LEVEL then return end
+
         for mo in mobjs.iterate() do
             local cmobj = LightObjects[mo.type]
             if not (cmobj and cmobj.hide_on_lite) then continue end
-            InitCorona(mo) --this is why the command is placed after the InitCorona function
+            InitCorona(mo)
         end
     end
 end, COM_LOCAL)
@@ -68,22 +81,20 @@ CV_RegisterVar({
 	defaultvalue = 1,
 	PossibleValue = {MIN=0, MAX=FU*5},
     flags = CV_FLOAT|CV_CALL,
-	func = function(cvar)
+	func = function()
 		if gamestate != GS_LEVEL then return end
-		local sizesetting = cvar.value
+
 		for mo in mobjs.iterate() do
-            if not (mo.type == MT_GKS_CORONA or mo.type == MT_GKS_CORONA_SPLAT) then continue end
-			--make sure it exists
-			if (mo and mo.valid) then
-                if mo.floor then
-                    CoronaSplatScale(mo)
-                else
-                    local corona_cmobj = mo.cmobj
-                    local t = mo.target
-                    mo.spritexscale, mo.spriteyscale = Corona_Scale(mo), Corona_Scale(mo) --alternative stacked scale
-                    mo.spriteyoffset = Corona_UpdateZOffset(mo, t)
-                end
-			end
+            if not (mo.valid and (mo.type == MT_GKS_CORONA or mo.type == MT_GKS_CORONA_SPLAT)) then continue end
+
+            if mo.floor then
+                CoronaSplatScale(mo)
+                continue
+            end
+
+            local t = mo.target
+            mo.spritexscale, mo.spriteyscale = Corona_Scale(mo), Corona_Scale(mo) --alternative stacked scale
+            mo.spriteyoffset = Corona_UpdateZOffset(mo)
 		end
 	end
 })
@@ -96,17 +107,12 @@ CV_RegisterVar({
     flags = CV_FLOAT|CV_CALL,
     func = function()
 		if gamestate != GS_LEVEL then return end
-		for mo in mobjs.iterate() do
-            if not (mo.type == MT_GKS_CORONA or mo.type == MT_GKS_CORONA_SPLAT) then continue end
 
-			if (mo and mo.valid) then
-                --Update once
-                if not mo.floor then
-                    mo.alpha = Corona_Alpha(mo)
-                else
-                    mo.alpha = mo.target.alpha
-                end
-			end
+		for mo in mobjs.iterate() do
+            if not (mo.valid and (mo.type == MT_GKS_CORONA or mo.type == MT_GKS_CORONA_SPLAT)) then continue end
+            local tracer = mo.tracer
+
+            mo.alpha = (mo.floor and tracer.alpha) or Corona_Alpha(mo)
 		end
 	end
 })

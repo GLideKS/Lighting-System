@@ -14,7 +14,8 @@ local MT_GKS_CORONA = MT_GKS_CORONA
 local MT_GKS_CORONA_SPLAT = MT_GKS_CORONA_SPLAT
 local corona_rf = RF_NOCOLORMAPS|RF_BRIGHTMASK
 local splat_rf = RF_SLOPESPLAT|RF_NOSPLATBILLBOARD|RF_OBJECTSLOPESPLAT|RF_FLOORSPRITE
-local A_CapeChase = A_CapeChase
+local MFE_VERTICALFLIP = MFE_VERTICALFLIP
+local MF2_OBJECTFLIP = MF2_OBJECTFLIP
 local Corona_Color = Corona_Color
 local Corona_Alpha = Corona_Alpha
 local Corona_Scale = Corona_Scale
@@ -28,6 +29,25 @@ local P_SetOrigin = P_SetOrigin
 local P_MoveOrigin = P_MoveOrigin
 local CoronaSplatScale = CoronaSplatScale
 
+-- Softcoded version of A_CapeChase just for corona needs
+local function P_SoftCapeChase(mo, t)
+    local z_pos = 0 -- this will rely on flipped gravity below
+    local tx = t.x
+    local ty = t.y
+
+    if (t.eflags & MFE_VERTICALFLIP) then
+		mo.eflags = $|MFE_VERTICALFLIP
+		mo.flags2 = $|MF2_OBJECTFLIP
+        z_pos = t.z + t.height - mo.height
+	else
+		mo.eflags = $ & ~MFE_VERTICALFLIP
+		mo.flags2 = $ & ~MF2_OBJECTFLIP
+        z_pos = t.z
+    end
+
+    P_MoveOrigin(mo, tx, ty, z_pos)
+end
+
 local postthink_coronas = {}
 
 -- v2.2.16 pretty much. If not? then probably for v2.2.17 ig
@@ -39,7 +59,8 @@ local photosensitive_flag = RF_PHOTOSENSITIVE or 0
 local function InitCorona(mo)
     if not corona_toggle then return end -- Coronas are off, don't run
 
-    local cmobj = LightObjects[mo.type]
+    local objecttype = mo.type
+    local cmobj = LightObjects[objecttype]
 
     if not (mo and mo.valid) then return end -- For some reason an object sometimes don't exist at spawn??? what is this game
     if (mo.corona and mo.corona.valid) then return end -- Already spawned, don't run this again
@@ -50,10 +71,8 @@ local function InitCorona(mo)
     -- Prepare corona
     local corona = P_SpawnMobjFromMobj(mo, 0, 0, 0, MT_GKS_CORONA) -- Spawn!
     corona.target = mo
-    corona.cmobj = cmobj
-    local corona_cmobj = corona.cmobj
 
-    if corona_cmobj.postthinkmove then
+    if cmobj.postthinkmove then
         insert(postthink_coronas, corona)
     end
 
@@ -68,25 +87,25 @@ local function InitCorona(mo)
     -- Set corona's visual properties
     local corona_color = Corona_Color(corona)
     local corona_alpha = Corona_Alpha(corona)
-    local corona_zoffset = Corona_UpdateZOffset(corona, mo)
+    local corona_zoffset = Corona_UpdateZOffset(corona)
     corona.translation = corona_color
     corona.renderflags = $|corona_rf
     corona.alpha = corona_alpha
     corona.spriteyoffset = corona_zoffset
 
-    if corona_cmobj.follow_spriteoffsets then -- Will the corona follow sprite offsets as well?
+    if cmobj.follow_spriteoffsets then -- Will the corona follow sprite offsets as well?
         corona.spritexoffset = mo.spritexoffset -- Only spritexoffset since Corona_UpdateZOffset already does the calculations for it
     end
 
-    if corona_cmobj.fullbright then -- Make the object fullbright if defined
+    if cmobj.fullbright then -- Make the object fullbright if defined
         mo.renderflags = $|RF_FULLBRIGHT
     end
 
-    if corona_cmobj.flicker and not (photosensitive and photosensitive.value) then -- Make the object flicker if flicker is true
+    if cmobj.flicker and not (photosensitive and photosensitive.value) then -- Make the object flicker if flicker is true
         corona.state = S_GKS_CORONA_FLICKER
     end
 
-    if corona_cmobj.photosensitive then
+    if cmobj.photosensitive then
         corona.renderflags = $|photosensitive_flag
     end
 
@@ -94,7 +113,7 @@ local function InitCorona(mo)
     corona.eflags = mo.eflags
 
     -- Will it draw on the specific state?
-    if corona_cmobj.states then
+    if cmobj.states then
         if Corona_State(corona) then
             corona.flags2 = $ & ~MF2_DONTDRAW
         else
@@ -109,7 +128,7 @@ local function InitCorona(mo)
     -- Will the corona spawn a floorlight as well?
     if not floorsprites then return end
 
-    if corona_cmobj.floorlight then
+    if cmobj.floorlight then
         local floorlight = P_SpawnMobj(corona.x, corona.y, corona.floorz, MT_GKS_CORONA_SPLAT)
         floorlight.target = mo -- Points to the object itself, for movement and stuff
         floorlight.tracer = corona -- Points to the corona as a reference to which scale, color and state will take from it.
@@ -121,14 +140,14 @@ local function InitCorona(mo)
         floorlight.spritexscale = corona.spritexscale
         floorlight.spriteyscale = corona.spriteyscale
         floorlight.translation = corona.translation
-        floorlight.nothink = corona_cmobj.nothink
+        floorlight.nothink = cmobj.nothink
 
-        if corona_cmobj.postthinkmove then
+        if cmobj.postthinkmove then
             insert(postthink_coronas, floorlight)
         end
 
         -- Photosensitive
-        if corona_cmobj.photosensitive then
+        if cmobj.photosensitive then
             floorlight.renderflags = $|photosensitive_flag
         end
 
@@ -159,7 +178,7 @@ addHook("AddonLoaded", LoadDefinitions)
 -- mobjs.iterate, yes, but it's called once so it's ok.
 addHook("MapLoad", function()
     for mo in mobjs.iterate() do
-        if not LightObjects[mo.type] then return end
+        if not LightObjects[mo.type] then continue end
         InitCorona(mo)
     end
 end)
@@ -184,35 +203,53 @@ end
 --TODO: Add a reduced thinker as well...?
 ---@param mo mobj_t
 local function Corona(mo)
-    if not (mo and mo.valid) then return end --This game is dumb
     local t = mo.target
 
-    if not (t and t.valid) then
+    if not (t and t.valid) then -- Remove if the object itself doesn't exist anymore
         P_RemoveMobj(mo)
         return
     end
 
-    local cmobj = LightObjects[t.type]
-    local corona_cmobj = mo.cmobj
-    local loaded = LoadedObjects[t.type]
-    if not corona_toggle then P_RemoveMobj(mo) return end -- Coronas are off
-    if (corona_cmobj.hide_on_lite and lite_mode) then P_RemoveMobj(mo) return end -- Defined to be hidden on lite mode
-    if not (t.health or corona_cmobj.stayondeath) then P_RemoveMobj(mo) return end
-    if loaded.specifichide then P_RemoveMobj(mo) return end -- The object assigned is removed
+    -- So we avoid looks ups often
+    local objecttype = t.type
+    local cmobj = LightObjects[objecttype]
+    local loaded = LoadedObjects[objecttype]
 
-    if cmobj.thinker then
-        cmobj.thinker(mo, t)
-    end
-
-    if corona_cmobj.nothink then --Is the corona defined to have a reduced thinker?
-        if (mo.x != t.x) then P_RemoveMobj(mo) return end -- Remove when it's moving
-        if (mo.y != t.y) then P_RemoveMobj(mo) return end
-        if (mo.z != t.z) then P_RemoveMobj(mo) return end
-        if (corona_cmobj.states and not Corona_State(mo)) then P_RemoveMobj(mo) return end -- When the state or sprite doesn't match
+    if not corona_toggle then -- Coronas are off
+        P_RemoveMobj(mo)
         return
     end
 
-    local zoffset = Corona_UpdateZOffset(mo, t)
+    if lite_mode and cmobj.hide_on_lite then -- Remove it if lite mode is on and the object is set to be hidden on lite mode
+        P_RemoveMobj(mo)
+        return
+    end
+
+    if not (t.health or cmobj.stayondeath) then -- No health? remove it.
+        P_RemoveMobj(mo)
+        return
+    end
+
+    if loaded.specifichide then -- Remove it if the player setted that specific object to be hidden
+        P_RemoveMobj(mo)
+        return
+    end
+
+    if cmobj.thinker then -- Execute thinker if any
+        cmobj.thinker(mo, t)
+    end
+
+    if cmobj.nothink then -- NOTHINK behavior
+        if (mo.x - t.x) or (mo.y - t.y) or (mo.z - t.z) then -- Remove it if moved
+            P_RemoveMobj(mo)
+        end
+
+        return
+    end
+
+    P_SoftCapeChase(mo, t)
+
+    local zoffset = Corona_UpdateZOffset(mo)
     local alpha = Corona_Alpha(mo)
     local scale = Corona_Scale(mo)
     local color = Corona_Color(mo)
@@ -224,22 +261,18 @@ local function Corona(mo)
     mo.scale = t.scale
     mo.spriteyoffset = zoffset
 
-    if corona_cmobj.follow_spriteoffsets then
+    if cmobj.follow_spriteoffsets then
         mo.spritexoffset = t.spritexoffset
-    end
-
-    if not corona_cmobj.postthinkmove then
-        A_CapeChase(mo)
     end
 
     -- Bring back corona flicker if photosensitive is off
     if (photosensitive and photosensitive.value)
-    and (mo.state == S_GKS_CORONA and corona_cmobj.flicker) then
+    and (mo.state == S_GKS_CORONA and cmobj.flicker) then
         mo.state = S_GKS_CORONA_FLICKER
     end
 
     --Will it draw on the specific state?
-    if not corona_cmobj.states then return end
+    if not cmobj.states then return end
 
     if Corona_State(mo) then
         mo.flags2 = $ & ~MF2_DONTDRAW
@@ -263,10 +296,10 @@ local function CoronaSplat(mo)
         return
     end
 
+    if mo.nothink then return end -- Don't run the rest if nothink is on.
+
     P_MoveOrigin(mo, t.x, t.y, (P_MobjFlip(mo) == -1) and t.ceilingz or t.floorz)
     CoronaSplatScale(mo)
-
-    if mo.nothink then return end
 
     --Copy everything from the main corona
 	mo.translation = origin.translation
@@ -291,7 +324,7 @@ local function PostThink()
             if mo.floor then
                 P_MoveOrigin(mo, t.x, t.y, (P_MobjFlip(t) == -1) and t.ceilingz or t.floorz)
             else
-                A_CapeChase(mo)
+                P_SoftCapeChase(mo, t)
             end
 
         else
