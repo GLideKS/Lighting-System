@@ -29,6 +29,9 @@ local P_SetOrigin = P_SetOrigin
 local P_MoveOrigin = P_MoveOrigin
 local CoronaSplatScale = CoronaSplatScale
 
+local maxdrawdist = 8192 * FU
+local far_updaterate = TICRATE
+
 -- Softcoded version of A_CapeChase just for corona needs
 local function P_SoftCapeChase(mo, t)
     local z_pos = 0 -- this will rely on flipped gravity below
@@ -212,6 +215,8 @@ local function Corona(mo)
         return
     end
 
+    if R_PointToDist(mo.x, mo.y) > maxdrawdist and not (leveltime % far_updaterate == 0) then return end
+
     if not (t.health or cmobj.stayondeath) then -- No health? remove it.
         P_RemoveMobj(mo)
         return
@@ -276,6 +281,8 @@ local function CoronaSplat(mo)
         P_RemoveMobj(mo)
         return
     end
+
+    if R_PointToDist(mo.x, mo.y) > maxdrawdist and not (leveltime % far_updaterate == 0) then return end
 
     if mo.nothink then return end -- Don't run the rest if nothink is on.
 
