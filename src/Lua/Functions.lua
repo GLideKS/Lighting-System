@@ -67,43 +67,27 @@ end
 ---@param mo mobj_t
 local function Corona_State(mo)
     local t = mo.target
-    local objecttype = t.type
-    local corona_cmobj = LightObjects[objecttype]
-    local states = corona_cmobj.states
-    if not states then return false end
+    local cmobj = LightObjects[t.type]
+    local states = cmobj.states
+    local s = states and states[t.state]
 
-    local t = mo.target
-    local s = states[t.state]
+    if type(s) == "table" then
+        if s.sprite ~= nil and s.sprite ~= t.sprite then -- The sprite doesn't match
+            return false
+        end
 
-    if type(s) == "table" then --the defined state has specific properties
-        local sprite = s.sprite
-        local frame = s.frame
-
-        if sprite == nil then --not a sprite defined. doesn't matter, show the corona
+        if s.frame == nil then -- No frame defined, return true anyways.
             return true
         end
 
-        if sprite == t.sprite then
-            if frame == nil then --No frame field defined? it's fine, show it anyways
+        for i = 1, #s.frame do -- Otherwise, check if the frame matches.
+            if s.frame[i] == t.frame then
                 return true
             end
-
-            for i = 1, #frame do --If the frame field exists, make it sure it matches
-                if frame[i] == t.frame then
-                    return true
-                end
-            end
-
-            return false -- None of these accomplishes, don't show it.
-        else
-            return false --The sprite doesn't match, don't show.
         end
-
-    elseif s then --the state at least matches, show it.
-        return true
     end
 
-    return false
+    return s ~= nil -- If only the state matches, show the corona.
 end
 
 --Adjust zoffset according to the object's height or object's center if centered_offset is true.
