@@ -226,9 +226,15 @@ local function Corona(mo)
         cmobj.thinker(mo, t)
     end
 
-    P_SoftCapeChase(mo, t)
+    if cmobj.nothink then -- NOTHINK behavior
+        if (mo.x - t.x) or (mo.y - t.y) or (mo.z - t.z) then -- Remove it if moved
+            P_RemoveMobj(mo)
+        end
 
-    if cmobj.nothink then return end -- NOTHINK behavior
+        return
+    end
+
+    P_SoftCapeChase(mo, t)
 
     local zoffset = Corona_UpdateZOffset(mo)
     local alpha = Corona_Alpha(mo)
