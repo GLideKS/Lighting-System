@@ -92,14 +92,14 @@ end
 
 --Adjust zoffset according to the object's height or object's center if centered_offset is true.
 ---@param corona mobj_t
----@param target mobj_t
-local function Corona_UpdateZOffset(corona, target)
-    local objecttype = target.type
+local function Corona_UpdateZOffset(corona)
+    local t = corona.target
+    local objecttype = t.type
     local cmobj = LightObjects[objecttype]
     local corona_zoffset = cmobj.zoffset or 0
-    local scale = FixedMul(target.scale, FixedDiv(target.spritexscale, target.spriteyscale))
-    local height = min(target.height, FixedMul(scale, target.info.height))
-    local height_offset = ((cmobj.centered_offset and height/2) or height) + (cmobj.follow_spriteoffsets and target.spriteyoffset or 0)
+    local scale = FixedMul(t.scale, FixedDiv(t.spritexscale, t.spriteyscale))
+    local height = min(t.height, FixedMul(scale, t.info.height))
+    local height_offset = ((cmobj.centered_offset and height/2) or height) + (cmobj.follow_spriteoffsets and t.spriteyoffset or 0)
 
     return FixedDiv(corona_zoffset * FU + FixedDiv(height_offset, scale), (corona.spriteyscale or 1))
 end

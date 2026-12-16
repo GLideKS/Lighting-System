@@ -94,7 +94,7 @@ CV_RegisterVar({
 
             local t = mo.target
             mo.spritexscale, mo.spriteyscale = Corona_Scale(mo), Corona_Scale(mo) --alternative stacked scale
-            mo.spriteyoffset = Corona_UpdateZOffset(mo, t)
+            mo.spriteyoffset = Corona_UpdateZOffset(mo)
 		end
 	end
 })

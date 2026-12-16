@@ -83,7 +83,7 @@ local function InitCorona(mo)
     -- Set corona's visual properties
     local corona_color = Corona_Color(corona)
     local corona_alpha = Corona_Alpha(corona)
-    local corona_zoffset = Corona_UpdateZOffset(corona, mo)
+    local corona_zoffset = Corona_UpdateZOffset(corona)
     corona.translation = corona_color
     corona.renderflags = $|corona_rf
     corona.alpha = corona_alpha
@@ -230,7 +230,7 @@ local function Corona(mo)
 
     if cmobj.nothink then return end -- NOTHINK behavior
 
-    local zoffset = Corona_UpdateZOffset(mo, t)
+    local zoffset = Corona_UpdateZOffset(mo)
     local alpha = Corona_Alpha(mo)
     local scale = Corona_Scale(mo)
     local color = Corona_Color(mo)
