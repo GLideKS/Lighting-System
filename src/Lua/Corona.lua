@@ -68,7 +68,7 @@ local function InitCorona(mo)
     -- Prepare corona
     local corona = P_SpawnMobjFromMobj(mo, 0, 0, 0, MT_GKS_CORONA) -- Spawn!
     corona.target = mo -- Corona follows to the object
-    mo.corona = corona -- Corona belows to the object
+    mo.corona = corona -- Corona belongs to the object
 
     -- If the definition has a spawn function
     if cmobj.func_spawn then
