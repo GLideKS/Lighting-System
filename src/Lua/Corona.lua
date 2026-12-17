@@ -93,14 +93,6 @@ local function InitCorona(mo)
     corona.spriteyoffset = corona_zoffset
     corona.eflags = mo.eflags -- Mostly for flipped gravity
 
-    if cmobj.states then -- Will it draw on the specific state?
-        if Corona_State(corona) then
-            corona.flags2 = $ & ~MF2_DONTDRAW
-        else
-            corona.flags2 = $|MF2_DONTDRAW
-        end
-    end
-
     if cmobj.follow_spriteoffsets then -- Will the corona follow sprite offsets as well?
         corona.spritexoffset = mo.spritexoffset -- Only spritexoffset since Corona_UpdateZOffset already does the calculations for it
     end
