@@ -334,7 +334,7 @@ end
 -- [[ Hook everything ]] --
 addHook("MobjThinker", Corona, MT_GKS_CORONA)
 addHook("MobjThinker", CoronaSplat, MT_GKS_CORONA_SPLAT)
-addHook("ThinkFrame", PostThink)
+addHook("PostThinkFrame", PostThink)
 addHook("ThinkFrame", function()
     LoadCoronaMidJoin()
     ObjectCoronaList()
