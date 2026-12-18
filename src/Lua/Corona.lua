@@ -31,9 +31,6 @@ local CoronaSplatScale = CoronaSplatScale
 
 local maxdrawdist = 8192 * FU
 local far_updaterate = TICRATE
-local camera_x
-local camera_y
-local _leveltime
 
 -- Softcoded version of A_CapeChase just for corona needs
 local function P_SoftCapeChase(mo, t)
@@ -54,15 +51,15 @@ local function P_SoftCapeChase(mo, t)
     P_MoveOrigin(mo, tx, ty, z_pos)
 end
 
-local postthink_coronas = {}
-
 -- Object list that already spawned a corona.
 -- This is to not rely on mobj_t userdata to determine if their corona spawned or not.
 -- Since doing so might be a potential resync.
+local coronas = {}
 local corona_loaded = {}
 
--- [[ Clear the object list with coronas spawned on map change ]] --
+-- [[ Clear the lists on map change ]] --
 addHook("MapChange", function()
+    coronas = {}
     corona_loaded = {}
 end)
 
@@ -72,13 +69,6 @@ local function ObjectCoronaList()
         if (mo and mo.valid) then continue end
         corona_loaded[mo] = nil
     end
-end
-
-local function PreCache_CamPos()
-    if gamestate ~= GS_LEVEL then return end
-    camera_x = displayplayer.realmo.x
-    camera_y = displayplayer.realmo.y
-    _leveltime = leveltime
 end
 
 -- Initializes a corona/light for `mo` if it's defined on the `LightObjects` table.
@@ -133,9 +123,7 @@ local function InitCorona(mo)
         corona.state = S_GKS_CORONA_FLICKER
     end
 
-    if cmobj.postthinkmove then -- Transfer movement to a PostThinkFrame hook if defined
-        insert(postthink_coronas, corona) -- Handled in a table
-    end
+    insert(coronas, corona) -- Handled in a table
 
     -- Will the corona spawn a floorlight as well?
     if not floorsprites then return end
@@ -154,9 +142,7 @@ local function InitCorona(mo)
         floorlight.translation = corona.translation
         floorlight.nothink = cmobj.nothink
 
-        if cmobj.postthinkmove then
-            insert(postthink_coronas, floorlight)
-        end
+        insert(coronas, floorlight)
 
         CoronaSplatScale(floorlight) -- Adjust scale according to the corona's position.
         P_SetOrigin(floorlight, corona.x, corona.y, corona.floorz) -- Fixes interpolation issues
@@ -200,6 +186,8 @@ local function LoadCoronaMidJoin()
     if gamestate != GS_LEVEL then return end
     if consoleplayer.NET_coronasloaded then return end
 
+    coronas = {}
+
     for mo in mobjs.iterate() do
         if not LightObjects[mo.type] then continue end
         InitCorona(mo) -- Finally Initialize corona
@@ -232,8 +220,6 @@ local function Corona(mo)
         RemoveCorona(mo, corona_loaded)
         return
     end
-
-    if (_leveltime % far_updaterate ~= 0) and (max(abs(camera_x - mo.x), abs(camera_y - mo.y)) > maxdrawdist) then return end -- Optimization: slow update rate when it's too far
 
     if not (t.health or cmobj.stayondeath) then -- No health? remove it.
         RemoveCorona(mo, corona_loaded)
@@ -297,12 +283,16 @@ local function CoronaSplat(mo)
         return
     end
 
+    if not (t and t.valid) then -- Or else, then the object I guess
+        P_RemoveMobj(mo)
+        return
+    end
+
     if not floorsprites then -- Is floorsprites enabled
         P_RemoveMobj(mo)
         return
     end
 
-    if (_leveltime % far_updaterate ~= 0) and (max(abs(camera_x - mo.x), abs(camera_y - mo.y)) > maxdrawdist) then return end
     if mo.nothink then return end -- Don't run the rest if nothink is on.
 
     P_MoveOrigin(mo, t.x, t.y, (P_MobjFlip(mo) == -1) and t.ceilingz or t.floorz)
@@ -317,35 +307,47 @@ local function CoronaSplat(mo)
     mo.scale = origin.scale
 end
 
--- [[ Corona post think movement if defined ]] --
+local count = 0 -- debug
+
+-- [[ Handle all coronas in the table ]] --
 local function PostThink()
     if gamestate != GS_LEVEL then return end
-    --go through all coronas
-    for i = #postthink_coronas, 1, -1 do
-		local mo = postthink_coronas[i]
 
-		--make sure it exists
-        if (mo and mo.valid and mo.target)
-        and (mo.type == MT_GKS_CORONA or mo.type == MT_GKS_CORONA_SPLAT) then
-            local t = mo.target
+    local camera_x = displayplayer.realmo.x
+    local camera_y = displayplayer.realmo.y
+    local leveltime = leveltime
 
-            if mo.floor then
-                P_MoveOrigin(mo, t.x, t.y, (P_MobjFlip(t) == -1) and t.ceilingz or t.floorz)
-            else
-                P_SoftCapeChase(mo, t)
+    count = 0
+
+    -- go through all coronas
+    for k, mo in pairs(coronas) do
+        if (mo and mo.valid) then
+            count = $ + 1
+            local motype = mo.type
+
+            -- TODO: Remove this whole check for v2.2.16
+            if not ((motype == MT_GKS_CORONA) or (motype == MT_GKS_CORONA_SPLAT)) then
+                coronas[k] = nil
+                continue
             end
 
+            if (leveltime % far_updaterate ~= 0) and max(abs(camera_x - mo.x), abs(camera_y - mo.y)) > maxdrawdist then continue end
+
+            if mo.floor then
+                CoronaSplat(mo)
+            else
+                Corona(mo)
+            end
         else
-            remove(postthink_coronas, i) --otherwise it's useless, remove it
+            coronas[k] = nil --otherwise it's useless, remove it
         end
     end
+
+    print(count)
 end
 
 -- [[ Hook everything ]] --
-addHook("MobjThinker", Corona, MT_GKS_CORONA)
-addHook("MobjThinker", CoronaSplat, MT_GKS_CORONA_SPLAT)
 addHook("PostThinkFrame", PostThink)
-addHook("PreThinkFrame", PreCache_CamPos)
 addHook("ThinkFrame", function()
     LoadCoronaMidJoin()
     ObjectCoronaList()

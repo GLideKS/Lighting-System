@@ -29,7 +29,7 @@ mobjinfo[MT_GKS_CORONA] = {
 	radius = 1*FU,
 	height = 1*FU,
 	dispoffset = 3,
-	flags = MF_NOBLOCKMAP|MF_NOGRAVITY|MF_SCENERY|MF_NOCLIPHEIGHT|MF_NOCLIP|MF_NOCLIPTHING
+	flags = MF_NOBLOCKMAP|MF_NOGRAVITY|MF_SCENERY|MF_NOCLIPHEIGHT|MF_NOCLIP|MF_NOCLIPTHING|MF_NOTHINK
 }
 
 freeslot("MT_GKS_CORONA_SPLAT")
@@ -40,5 +40,5 @@ mobjinfo[MT_GKS_CORONA_SPLAT] = {
 	radius = 1*FU,
 	height = 1*FU,
 	dispoffset = 3,
-	flags = MF_NOBLOCKMAP|MF_NOGRAVITY|MF_SCENERY|MF_NOCLIPHEIGHT|MF_NOCLIP|MF_NOCLIPTHING --Floorsprite coronas follows the corona's flags in the MobjThink
+	flags = MF_NOBLOCKMAP|MF_NOGRAVITY|MF_SCENERY|MF_NOCLIPHEIGHT|MF_NOCLIP|MF_NOCLIPTHING|MF_NOTHINK --Floorsprite coronas follows the corona's flags in the MobjThink
 }
