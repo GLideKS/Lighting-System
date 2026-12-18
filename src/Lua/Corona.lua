@@ -233,14 +233,14 @@ local function Corona(mo)
         return
     end
 
-    if (_leveltime % far_updaterate ~= 0) and (max(abs(camera_x - mo.x), abs(camera_y - mo.y)) > maxdrawdist) then return end -- Optimization: slow update rate when it's too far
-
-    if not (t.health or cmobj.stayondeath) then -- No health? remove it.
+    if loaded.specifichide then -- Remove it if the player setted that specific object to be hidden
         RemoveCorona(mo, corona_loaded)
         return
     end
 
-    if loaded.specifichide then -- Remove it if the player setted that specific object to be hidden
+    if (_leveltime % far_updaterate ~= 0) and (max(abs(camera_x - mo.x), abs(camera_y - mo.y)) > maxdrawdist) then return end -- Optimization: slow update rate when it's too far
+
+    if not (t.health or cmobj.stayondeath) then -- No health? remove it.
         RemoveCorona(mo, corona_loaded)
         return
     end
