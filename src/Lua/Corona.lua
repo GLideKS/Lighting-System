@@ -56,24 +56,6 @@ end
 
 local postthink_coronas = {}
 
--- Object list that already spawned a corona.
--- This is to not rely on mobj_t userdata to determine if their corona spawned or not.
--- Since doing so might be a potential resync.
-local corona_loaded = {}
-
--- [[ Clear the object list with coronas spawned on map change ]] --
-addHook("MapChange", function()
-    corona_loaded = {}
-end)
-
--- [[ Remove objects from the list if they're not valid anymore ]] --
-local function ObjectCoronaList()
-    for mo, _ in pairs(corona_loaded) do
-        if (mo and mo.valid) then continue end
-        corona_loaded[mo] = nil
-    end
-end
-
 local function PreCache_CamPos()
     if gamestate ~= GS_LEVEL then return end
     camera_x = displayplayer.realmo.x
@@ -89,14 +71,14 @@ local function InitCorona(mo)
 
     if not corona_toggle then return end -- Coronas are off, don't run
     if not mo.valid then return end -- For some reason an object sometimes doesn't exist at spawn??? what is this game.
-    if corona_loaded[mo] then return end -- Already spawned for the object, don't run this again
+    if (mo.corona and mo.corona.valid) then return end -- Already spawned for the object, don't run this again
     if (lite_mode and cmobj.hide_on_lite) then return end -- Do not spawn on lite mode
     if LoadedObjects[objecttype].specifichide then return end -- If it's set to be hidden for this specific object, don't continue.
 
     -- Prepare corona
     local corona = P_SpawnMobjFromMobj(mo, 0, 0, 0, MT_GKS_CORONA) -- Spawn!
     corona.target = mo -- Corona follows to the object
-    corona_loaded[mo] = true -- The Object spawned it's corona, store in this table to not spawn another one.
+    mo.corona = corona
 
     -- If the definition has a spawn function
     if cmobj.func_spawn then
@@ -214,7 +196,7 @@ local function Corona(mo)
     local t = mo.target
 
     if not (t and t.valid) then -- Remove if the object itself doesn't exist anymore
-        RemoveCorona(mo, corona_loaded)
+        P_RemoveMobj(mo)
         return
     end
 
@@ -224,24 +206,24 @@ local function Corona(mo)
     local loaded = LoadedObjects[objecttype]
 
     if not corona_toggle then -- Coronas are off
-        RemoveCorona(mo, corona_loaded)
+        P_RemoveMobj(mo)
         return
     end
 
     if lite_mode and cmobj.hide_on_lite then -- Remove it if the corona is defined to hide on lite mode
-        RemoveCorona(mo, corona_loaded)
+        P_RemoveMobj(mo)
         return
     end
 
     if loaded.specifichide then -- Remove it if the player setted that specific object to be hidden
-        RemoveCorona(mo, corona_loaded)
+        P_RemoveMobj(mo)
         return
     end
 
     if (_leveltime % far_updaterate ~= 0) and (max(abs(camera_x - mo.x), abs(camera_y - mo.y)) > maxdrawdist) then return end -- Optimization: slow update rate when it's too far
 
     if not (t.health or cmobj.stayondeath) then -- No health? remove it.
-        RemoveCorona(mo, corona_loaded)
+        P_RemoveMobj(mo)
         return
     end
 
@@ -251,7 +233,7 @@ local function Corona(mo)
 
     if cmobj.nothink then -- No think coronas behavior
         if (mo.x - t.x) or (mo.y - t.y) or (mo.z - t.z) then -- Remove it if moved
-            RemoveCorona(mo, corona_loaded)
+            P_RemoveMobj(mo)
         end
 
         return
@@ -346,7 +328,4 @@ addHook("MobjThinker", Corona, MT_GKS_CORONA)
 addHook("MobjThinker", CoronaSplat, MT_GKS_CORONA_SPLAT)
 addHook("PostThinkFrame", PostThink)
 addHook("PreThinkFrame", PreCache_CamPos)
-addHook("ThinkFrame", function()
-    LoadCoronaMidJoin()
-    ObjectCoronaList()
-end)
+addHook("ThinkFrame", LoadCoronaMidJoin)
