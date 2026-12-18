@@ -302,13 +302,18 @@ end
 -- [[ Corona post think movement if defined ]] --
 local function PostThink()
     if gamestate != GS_LEVEL then return end
-    --go through all coronas
-    for i = #postthink_coronas, 1, -1 do
-		local mo = postthink_coronas[i]
 
-		--make sure it exists
-        if (mo and mo.valid and mo.target)
-        and (mo.type == MT_GKS_CORONA or mo.type == MT_GKS_CORONA_SPLAT) then
+    for k, mo in pairs(postthink_coronas) do -- Go through all coronas
+
+        if mo.valid then -- Make sure it exists
+            local motype = mo.type
+
+            -- Remove for v2.2.16
+            if not (motype == MT_GKS_CORONA or motype == MT_GKS_CORONA_SPLAT) then
+                postthink_coronas[k] = nil
+                continue
+            end
+
             local t = mo.target
 
             if mo.floor then
@@ -318,7 +323,7 @@ local function PostThink()
             end
 
         else
-            remove(postthink_coronas, i) --otherwise it's useless, remove it
+            postthink_coronas[k] = nil -- Otherwise it's useless, remove it
         end
     end
 end
