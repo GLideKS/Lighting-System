@@ -36,7 +36,6 @@ COM_AddCommand("corona_toggle", function(p, arg)
 
         for mo in mobjs.iterate() do -- Enable coronas
             if not LightObjects[mo.type] then continue end
-            if (mo.corona and mo.corona.valid) then continue end
             LoadedObjects[mo.type].specifichide = false
             InitCorona(mo)
         end
