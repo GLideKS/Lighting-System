@@ -31,6 +31,9 @@ local CoronaSplatScale = CoronaSplatScale
 
 local maxdrawdist = 8192 * FU
 local far_updaterate = TICRATE
+local camera_x
+local camera_y
+local _leveltime
 
 -- Softcoded version of A_CapeChase just for corona needs
 local function P_SoftCapeChase(mo, t)
@@ -69,6 +72,13 @@ local function ObjectCoronaList()
         if (mo and mo.valid) then continue end
         corona_loaded[mo] = nil
     end
+end
+
+local function PreCache_CamPos()
+    if gamestate ~= GS_LEVEL then return end
+    camera_x = displayplayer.realmo.x
+    camera_y = displayplayer.realmo.y
+    _leveltime = leveltime
 end
 
 -- Initializes a corona/light for `mo` if it's defined on the `LightObjects` table.
@@ -223,7 +233,7 @@ local function Corona(mo)
         return
     end
 
-    if R_PointToDist(mo.x, mo.y) > maxdrawdist and not (leveltime % far_updaterate == 0) then return end -- Optimization: slow update rate when it's too far
+    if (_leveltime % far_updaterate ~= 0) and (max(abs(camera_x - mo.x), abs(camera_y - mo.y)) > maxdrawdist) then return end -- Optimization: slow update rate when it's too far
 
     if not (t.health or cmobj.stayondeath) then -- No health? remove it.
         RemoveCorona(mo, corona_loaded)
@@ -292,7 +302,7 @@ local function CoronaSplat(mo)
         return
     end
 
-    if R_PointToDist(mo.x, mo.y) > maxdrawdist and not (leveltime % far_updaterate == 0) then return end
+    if (_leveltime % far_updaterate ~= 0) and (max(abs(camera_x - mo.x), abs(camera_y - mo.y)) > maxdrawdist) then return end
     if mo.nothink then return end -- Don't run the rest if nothink is on.
 
     P_MoveOrigin(mo, t.x, t.y, (P_MobjFlip(mo) == -1) and t.ceilingz or t.floorz)
@@ -335,6 +345,7 @@ end
 addHook("MobjThinker", Corona, MT_GKS_CORONA)
 addHook("MobjThinker", CoronaSplat, MT_GKS_CORONA_SPLAT)
 addHook("PostThinkFrame", PostThink)
+addHook("PreThinkFrame", PreCache_CamPos)
 addHook("ThinkFrame", function()
     LoadCoronaMidJoin()
     ObjectCoronaList()
