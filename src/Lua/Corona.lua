@@ -31,6 +31,9 @@ local CoronaSplatScale = CoronaSplatScale
 
 local maxdrawdist = 8192 * FU
 local far_updaterate = TICRATE
+local camera_x
+local camera_y
+local _leveltime
 
 -- Softcoded version of A_CapeChase just for corona needs
 local function P_SoftCapeChase(mo, t)
@@ -51,11 +54,36 @@ local function P_SoftCapeChase(mo, t)
     P_MoveOrigin(mo, tx, ty, z_pos)
 end
 
-local postthink_coronas = {}
-
 -- v2.2.16 pretty much. If not? then probably for v2.2.17 ig
 local photosensitive = CV_FindVar("photosensitive")
 local photosensitive_flag = RF_PHOTOSENSITIVE or 0
+
+local postthink_coronas = {}
+
+-- Object list that already spawned a corona.
+-- This is to not rely on mobj_t userdata to determine if their corona spawned or not.
+-- Since doing so might be a potential resync.
+local corona_loaded = {}
+
+-- [[ Clear the object list with coronas spawned on map change ]] --
+addHook("MapChange", function()
+    corona_loaded = {}
+end)
+
+-- [[ Remove objects from the list if they're not valid anymore ]] --
+local function ObjectCoronaList()
+    for mo, _ in pairs(corona_loaded) do
+        if (mo and mo.valid) then continue end
+        corona_loaded[mo] = nil
+    end
+end
+
+local function PreCache_CamPos()
+    if gamestate ~= GS_LEVEL then return end
+    camera_x = displayplayer.realmo.x
+    camera_y = displayplayer.realmo.y
+    _leveltime = leveltime
+end
 
 -- Initializes a corona/light for `mo` if it's defined on the `LightObjects` table.
 ---@param mo mobj_t
@@ -65,14 +93,14 @@ local function InitCorona(mo)
 
     if not corona_toggle then return end -- Coronas are off, don't run
     if not mo.valid then return end -- For some reason an object sometimes doesn't exist at spawn??? what is this game.
-    if (mo.corona and mo.corona.valid) then return end -- Already spawned for the object, don't run this again
+    if corona_loaded[mo] then return end -- Already spawned for the object, don't run this again
     if (lite_mode and cmobj.hide_on_lite) then return end -- Do not spawn on lite mode
     if LoadedObjects[objecttype].specifichide then return end -- If it's set to be hidden for this specific object, don't continue.
 
     -- Prepare corona
     local corona = P_SpawnMobjFromMobj(mo, 0, 0, 0, MT_GKS_CORONA) -- Spawn!
     corona.target = mo -- Corona follows to the object
-    mo.corona = corona -- Corona belongs to the object
+    corona_loaded[mo] = true -- The Object spawned it's corona, store in this table to not spawn another one.
 
     -- If the definition has a spawn function
     if cmobj.func_spawn then
@@ -96,14 +124,6 @@ local function InitCorona(mo)
     corona.alpha = corona_alpha
     corona.spriteyoffset = corona_zoffset
     corona.eflags = mo.eflags -- Mostly for flipped gravity
-
-    if cmobj.states then -- Will it draw on the specific state?
-        if Corona_State(corona) then
-            corona.flags2 = $ & ~MF2_DONTDRAW
-        else
-            corona.flags2 = $|MF2_DONTDRAW
-        end
-    end
 
     if cmobj.follow_spriteoffsets then -- Will the corona follow sprite offsets as well?
         corona.spritexoffset = mo.spritexoffset -- Only spritexoffset since Corona_UpdateZOffset already does the calculations for it
@@ -202,7 +222,7 @@ local function Corona(mo)
     local t = mo.target
 
     if not (t and t.valid) then -- Remove if the object itself doesn't exist anymore
-        P_RemoveMobj(mo)
+        RemoveCorona(mo, corona_loaded)
         return
     end
 
@@ -212,24 +232,24 @@ local function Corona(mo)
     local loaded = LoadedObjects[objecttype]
 
     if not corona_toggle then -- Coronas are off
-        P_RemoveMobj(mo)
+        RemoveCorona(mo, corona_loaded)
         return
     end
 
     if lite_mode and cmobj.hide_on_lite then -- Remove it if the corona is defined to hide on lite mode
-        P_RemoveMobj(mo)
+        RemoveCorona(mo, corona_loaded)
         return
     end
 
-    if R_PointToDist(mo.x, mo.y) > maxdrawdist and not (leveltime % far_updaterate == 0) then return end -- Optimization: slow update rate when it's too far
+    if (_leveltime % far_updaterate ~= 0) and (max(abs(camera_x - mo.x), abs(camera_y - mo.y)) > maxdrawdist) then return end -- Optimization: slow update rate when it's too far
 
     if not (t.health or cmobj.stayondeath) then -- No health? remove it.
-        P_RemoveMobj(mo)
+        RemoveCorona(mo, corona_loaded)
         return
     end
 
     if loaded.specifichide then -- Remove it if the player setted that specific object to be hidden
-        P_RemoveMobj(mo)
+        RemoveCorona(mo, corona_loaded)
         return
     end
 
@@ -239,7 +259,7 @@ local function Corona(mo)
 
     if cmobj.nothink then -- No think coronas behavior
         if (mo.x - t.x) or (mo.y - t.y) or (mo.z - t.z) then -- Remove it if moved
-            P_RemoveMobj(mo)
+            RemoveCorona(mo, corona_loaded)
         end
 
         return
@@ -295,7 +315,7 @@ local function CoronaSplat(mo)
         return
     end
 
-    if R_PointToDist(mo.x, mo.y) > maxdrawdist and not (leveltime % far_updaterate == 0) then return end
+    if (_leveltime % far_updaterate ~= 0) and (max(abs(camera_x - mo.x), abs(camera_y - mo.y)) > maxdrawdist) then return end
     if mo.nothink then return end -- Don't run the rest if nothink is on.
 
     P_MoveOrigin(mo, t.x, t.y, (P_MobjFlip(mo) == -1) and t.ceilingz or t.floorz)
@@ -337,5 +357,9 @@ end
 -- [[ Hook everything ]] --
 addHook("MobjThinker", Corona, MT_GKS_CORONA)
 addHook("MobjThinker", CoronaSplat, MT_GKS_CORONA_SPLAT)
-addHook("ThinkFrame", LoadCoronaMidJoin)
-addHook("ThinkFrame", PostThink)
+addHook("PostThinkFrame", PostThink)
+addHook("PreThinkFrame", PreCache_CamPos)
+addHook("ThinkFrame", function()
+    LoadCoronaMidJoin()
+    ObjectCoronaList()
+end)
