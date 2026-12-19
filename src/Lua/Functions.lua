@@ -135,9 +135,21 @@ local function CoronaSplatScale(floorlight) --This is only for floorlights
     floorlight.spriteyscale = scale
 end
 
+-- Checks if mobj_t is invisible via state, sprite or flags.
+---@param mo mobj_t
+local function IsObjectInvisible(mo)
+    if (mo.sprite == SPR_NULL) then return true end
+    if (mo.state == S_INVISIBLE) then return true end
+    if not mo.alpha then return true end
+    if (mo.flags2 & MF2_DONTDRAW) then return true end
+
+    return false
+end
+
 rawset(_G, "Corona_Color", Corona_Color)
 rawset(_G, "Corona_Alpha", Corona_Alpha)
 rawset(_G, "Corona_Scale", Corona_Scale)
 rawset(_G, "Corona_State", Corona_State)
 rawset(_G, "CoronaSplatScale", CoronaSplatScale)
 rawset(_G, "Corona_UpdateZOffset", Corona_UpdateZOffset)
+rawset(_G, "IsObjectInvisible", IsObjectInvisible)

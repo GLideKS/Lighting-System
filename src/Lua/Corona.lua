@@ -103,6 +103,10 @@ local function InitCorona(mo)
     corona.spriteyoffset = corona_zoffset
     corona.eflags = mo.eflags -- Mostly for flipped gravity
 
+    if cmobj.invisible_hide and IsObjectInvisible(mo) then -- Hide if the object is not visible (only if defined)
+        corona.flags2 = $|MF2_DONTDRAW
+    end
+
     if cmobj.follow_spriteoffsets then -- Will the corona follow sprite offsets as well?
         corona.spritexoffset = mo.spritexoffset -- Only spritexoffset since Corona_UpdateZOffset already does the calculations for it
     end
@@ -266,6 +270,14 @@ local function Corona(mo)
 
     if cmobj.follow_spriteoffsets then -- Follow sprite offsets if defined
         mo.spritexoffset = t.spritexoffset
+    end
+
+    if cmobj.invisible_hide then -- Hide if the object is not visible (only if defined)
+        if IsObjectInvisible(t) then
+            mo.flags2 = $|MF2_DONTDRAW
+        else
+            mo.flags2 = $ & ~MF2_DONTDRAW
+        end
     end
 end
 
