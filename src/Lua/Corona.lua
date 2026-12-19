@@ -330,13 +330,6 @@ local function PostThink()
     for k, mo in pairs(coronas) do
         if (mo and mo.valid) then
             count = $ + 1
-            local motype = mo.type
-
-            -- TODO: Remove this whole check for v2.2.16
-            if not ((motype == MT_GKS_CORONA) or (motype == MT_GKS_CORONA_SPLAT)) then
-                coronas[k] = nil
-                continue
-            end
 
             if (leveltime % far_updaterate ~= 0) and max(abs(camera_x - mo.x), abs(camera_y - mo.y)) > maxdrawdist then continue end
 
