@@ -19,8 +19,8 @@ jobs:
         run: |
           mkdir -p build
           SHORT_SHA="${GITHUB_SHA::7}"
-          PK3_NAME="L_LightingSystem-${SHORT_SHA}.pk3"
-          (cd src && zip -r -9 "../build/${PK3_NAME}" . -x "*.git*" "*.DS_Store")
+          PK3_NAME="L_LightingSystem-${SHORT_SHA}"
+          (cd src && zip -r -9 "../build/${PK3_NAME}.pk3" . -x "*.git*" "*.DS_Store")
           echo "PK3_NAME=${PK3_NAME}" >> "$GITHUB_ENV"
 
       - name: Upload PK3 as artifact
