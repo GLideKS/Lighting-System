@@ -69,6 +69,7 @@ local function InitCorona(mo)
     local objecttype = mo.type
     local cmobj = LightObjects[objecttype] -- The object defined to have a corona
 
+    if not cmobj then return end -- Safe Check: There will be cases where the definition has been removed later via external Lua.
     if not corona_toggle then return end -- Coronas are off, don't run
     if not mo.valid then return end -- For some reason an object sometimes doesn't exist at spawn??? what is this game.
     if (mo.corona and mo.corona.valid) then return end -- Already spawned for the object, don't run this again
