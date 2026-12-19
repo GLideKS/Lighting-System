@@ -139,7 +139,6 @@ end
 ---@param mo mobj_t
 local function IsObjectInvisible(mo)
     if (mo.sprite == SPR_NULL) then return true end
-    if (mo.state == S_INVISIBLE) then return true end
     if not mo.alpha then return true end
     if (mo.flags2 & MF2_DONTDRAW) then return true end
 
