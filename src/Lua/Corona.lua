@@ -51,16 +51,11 @@ local function P_SoftCapeChase(mo, t)
     P_MoveOrigin(mo, tx, ty, z_pos)
 end
 
--- Object list that already spawned a corona.
--- This is to not rely on mobj_t userdata to determine if their corona spawned or not.
--- Since doing so might be a potential resync.
-local coronas = {}
-local corona_loaded = {}
+local coronas = {} -- To control coronas via a table
 
--- [[ Clear the lists on map change ]] --
+-- [[ Clear the list on map change ]] --
 addHook("MapChange", function()
     coronas = {}
-    corona_loaded = {}
 end)
 
 -- [[ Remove objects from the list if they're not valid anymore ]] --
@@ -79,14 +74,14 @@ local function InitCorona(mo)
 
     if not corona_toggle then return end -- Coronas are off, don't run
     if not mo.valid then return end -- For some reason an object sometimes doesn't exist at spawn??? what is this game.
-    if corona_loaded[mo] then return end -- Already spawned for the object, don't run this again
+    if (mo.corona and mo.corona.valid) then return end -- Already spawned for the object, don't run this again
     if (lite_mode and cmobj.hide_on_lite) then return end -- Do not spawn on lite mode
     if LoadedObjects[objecttype].specifichide then return end -- If it's set to be hidden for this specific object, don't continue.
 
     -- Prepare corona
     local corona = P_SpawnMobjFromMobj(mo, 0, 0, 0, MT_GKS_CORONA) -- Spawn!
     corona.target = mo -- Corona follows to the object
-    corona_loaded[mo] = true -- The Object spawned it's corona, store in this table to not spawn another one.
+    mo.corona = corona
 
     -- If the definition has a spawn function
     if cmobj.func_spawn then
@@ -110,6 +105,10 @@ local function InitCorona(mo)
     corona.alpha = corona_alpha
     corona.spriteyoffset = corona_zoffset
     corona.eflags = mo.eflags -- Mostly for flipped gravity
+
+    if cmobj.invisible_hide and IsObjectInvisible(mo) then -- Hide if the object is not visible (only if defined)
+        corona.flags2 = $|MF2_DONTDRAW
+    end
 
     if cmobj.follow_spriteoffsets then -- Will the corona follow sprite offsets as well?
         corona.spritexoffset = mo.spritexoffset -- Only spritexoffset since Corona_UpdateZOffset already does the calculations for it
@@ -202,7 +201,7 @@ local function Corona(mo)
     local t = mo.target
 
     if not (t and t.valid) then -- Remove if the object itself doesn't exist anymore
-        RemoveCorona(mo, corona_loaded)
+        P_RemoveMobj(mo)
         return
     end
 
@@ -212,22 +211,22 @@ local function Corona(mo)
     local loaded = LoadedObjects[objecttype]
 
     if not corona_toggle then -- Coronas are off
-        RemoveCorona(mo, corona_loaded)
+        P_RemoveMobj(mo)
         return
     end
 
     if lite_mode and cmobj.hide_on_lite then -- Remove it if the corona is defined to hide on lite mode
-        RemoveCorona(mo, corona_loaded)
-        return
-    end
-
-    if not (t.health or cmobj.stayondeath) then -- No health? remove it.
-        RemoveCorona(mo, corona_loaded)
+        P_RemoveMobj(mo)
         return
     end
 
     if loaded.specifichide then -- Remove it if the player setted that specific object to be hidden
-        RemoveCorona(mo, corona_loaded)
+        P_RemoveMobj(mo)
+        return
+    end
+
+    if not (t.health or cmobj.stayondeath) then -- No health? remove it.
+        P_RemoveMobj(mo)
         return
     end
 
@@ -237,7 +236,7 @@ local function Corona(mo)
 
     if cmobj.nothink then -- No think coronas behavior
         if (mo.x - t.x) or (mo.y - t.y) or (mo.z - t.z) then -- Remove it if moved
-            RemoveCorona(mo, corona_loaded)
+            P_RemoveMobj(mo)
         end
 
         return
@@ -270,6 +269,14 @@ local function Corona(mo)
 
     if cmobj.follow_spriteoffsets then -- Follow sprite offsets if defined
         mo.spritexoffset = t.spritexoffset
+    end
+
+    if cmobj.invisible_hide then -- Hide if the object is not visible (only if defined)
+        if IsObjectInvisible(t) then
+            mo.flags2 = $|MF2_DONTDRAW
+        else
+            mo.flags2 = $ & ~MF2_DONTDRAW
+        end
     end
 end
 
@@ -348,7 +355,4 @@ end
 
 -- [[ Hook everything ]] --
 addHook("PostThinkFrame", PostThink)
-addHook("ThinkFrame", function()
-    LoadCoronaMidJoin()
-    ObjectCoronaList()
-end)
+addHook("ThinkFrame", LoadCoronaMidJoin)

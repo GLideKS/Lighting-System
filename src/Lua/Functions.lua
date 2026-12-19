@@ -135,14 +135,14 @@ local function CoronaSplatScale(floorlight) --This is only for floorlights
     floorlight.spriteyscale = scale
 end
 
-local function RemoveCorona(mo, table)
-    local t = mo.target
+-- Checks if mobj_t is invisible via state, sprite or flags.
+---@param mo mobj_t
+local function IsObjectInvisible(mo)
+    if (mo.sprite == SPR_NULL) then return true end
+    if not mo.alpha then return true end
+    if (mo.flags2 & MF2_DONTDRAW) then return true end
 
-    if table and table[t] then
-        table[t] = nil
-    end
-
-    P_RemoveMobj(mo)
+    return false
 end
 
 rawset(_G, "Corona_Color", Corona_Color)
@@ -151,4 +151,4 @@ rawset(_G, "Corona_Scale", Corona_Scale)
 rawset(_G, "Corona_State", Corona_State)
 rawset(_G, "CoronaSplatScale", CoronaSplatScale)
 rawset(_G, "Corona_UpdateZOffset", Corona_UpdateZOffset)
-rawset(_G, "RemoveCorona", RemoveCorona)
+rawset(_G, "IsObjectInvisible", IsObjectInvisible)
