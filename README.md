@@ -13,6 +13,12 @@ This addon is an experiment of how this lighting system could be made in Lua on 
 > [!IMPORTANT]
 > **As for SRB2 v2.2.15**, lights might look off in OpenGL on front of translucent platforms (FOFs). Also specifically floorlights does not interpolate on higher FPS than 35. Both of these issues are both SRB2 rendering problems and can't be solved on the addon's side.
 
+## Downloads
+
+Get the latest stable release on : [Releases section](https://github.com/GLideKS/Lighting-System/releases) or [SRB2 Message Board](https://mb.srb2.org/addons/lighting-system.8990/)
+
+Get the latest nightly build on : [Nightly.link](https://nightly.link/GLideKS/Lighting-System/workflows/build-pk3/main)
+
 ## Commands
 - `corona_toggle` : toggles lights on or off.
 - `corona_floorlight` : toggles lights appearing on the floor on or off. improves performance slightly if turned off. depends of the map.
