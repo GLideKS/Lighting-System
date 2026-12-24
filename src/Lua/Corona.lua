@@ -53,6 +53,10 @@ end
 
 local coronas = {} -- To control coronas via a table
 
+-- v2.2.16 pretty much. If not? then probably for v2.2.17 ig
+local photosensitive = CV_FindVar("photosensitive")
+local photosensitive_flag = RF_PHOTOSENSITIVE or 0
+
 -- [[ Clear the list on map change ]] --
 addHook("MapChange", function()
     coronas = {}
@@ -72,6 +76,7 @@ local function InitCorona(mo)
     local objecttype = mo.type
     local cmobj = LightObjects[objecttype] -- The object defined to have a corona
 
+    if not cmobj then return end -- Safe Check: There will be cases where the definition has been removed later via external Lua.
     if not corona_toggle then return end -- Coronas are off, don't run
     if not mo.valid then return end -- For some reason an object sometimes doesn't exist at spawn??? what is this game.
     if (mo.corona and mo.corona.valid) then return end -- Already spawned for the object, don't run this again
@@ -118,8 +123,12 @@ local function InitCorona(mo)
         mo.renderflags = $|RF_FULLBRIGHT
     end
 
-    if cmobj.flicker then -- Make the object flicker if flicker is true
+    if cmobj.flicker and not (photosensitive and photosensitive.value) then -- Make the object flicker if flicker is true
         corona.state = S_GKS_CORONA_FLICKER
+    end
+
+    if cmobj.photosensitive then
+        corona.renderflags = $|photosensitive_flag
     end
 
     insert(coronas, corona) -- Handled in a table
@@ -266,6 +275,11 @@ local function Corona(mo)
     mo.spriteyscale = scale
     mo.scale = t.scale
     mo.spriteyoffset = zoffset
+
+    if (photosensitive and photosensitive.value) -- Bring back corona flicker if photosensitive is off
+    and (mo.state == S_GKS_CORONA and cmobj.flicker) then
+        mo.state = S_GKS_CORONA_FLICKER
+    end
 
     if cmobj.follow_spriteoffsets then -- Follow sprite offsets if defined
         mo.spritexoffset = t.spritexoffset

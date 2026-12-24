@@ -1,0 +1,31 @@
+name: Build PK3
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build PK3
+        run: |
+          mkdir -p build
+          SHORT_SHA="${GITHUB_SHA::7}"
+          ADDON_PREFIXES="L"
+          ADDON_NAME="LightingSystem-${SHORT_SHA}"
+          (cd src && zip -r -9 "../build/${ADDON_PREFIXES}_${ADDON_NAME}.pk3" . -x "*.git*" "*.DS_Store")
+          echo "ADDON_NAME=${ADDON_NAME}" >> "$GITHUB_ENV"
+
+      - name: Upload PK3 as artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.ADDON_NAME }}
+          path: build/*.pk3
